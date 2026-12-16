@@ -1,6 +1,7 @@
-export type IconName = 'check' | 'list' | 'calendar' | 'chat' | 'help' | 'bell' | 'users';
+export type IconName = 'check' | 'list' | 'calendar' | 'chat' | 'help' | 'bell' | 'users' | 'send';
 
 const paths: Record<IconName, string[]> = {
+  send: ['M22 2L11 13', 'M22 2l-7 20-4-9-9-4 20-7z'],
   check: ['M9 11l3 3 8-8', 'M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9'],
   list: ['M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01'],
   calendar: ['M5 4h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z', 'M16 2v4M8 2v4M3 10h18'],

@@ -2,12 +2,23 @@ import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import type { Ctx } from '../lib/types';
 import { dateTime } from '../lib/format';
+import { AttachmentLink } from '../Attachment';
 
-interface Msg { id: string; author_id: string; body: string; created_at: string }
+interface Msg { id: string; author_id: string; body: string; created_at: string; attachment_path: string | null; attachment_name: string | null }
 
 export default function StaffChat({ ctx }: { ctx: Ctx }) {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState('');
+  const [forwarded, setForwarded] = useState<Set<string>>(new Set());
+  const isRep = ctx.roles.has('rep');
+  const forward = async (m: Msg) => {
+    const [first, ...rest] = m.body.split('\n');
+    const { error } = await supabase.from('announcements').insert({
+      class_id: ctx.classId, author_id: ctx.userId, title: first.slice(0, 120), body: rest.join('\n').trim() || first,
+      on_behalf_of_teacher: true, attachment_path: m.attachment_path, attachment_name: m.attachment_name,
+    });
+    if (!error) setForwarded(new Set([...forwarded, m.id]));
+  };
   const end = useRef<HTMLDivElement>(null);
 
   const load = async () => {
@@ -38,6 +49,12 @@ export default function StaffChat({ ctx }: { ctx: Ctx }) {
         <div key={m.id} className={'bubble ' + (m.author_id === ctx.userId ? 'me' : 'other')}>
           {m.author_id !== ctx.userId && <div className="who">{ctx.names.get(m.author_id) ?? ''}</div>}
           <div style={{ whiteSpace: 'pre-line' }}>{m.body}</div>
+          <AttachmentLink path={m.attachment_path} name={m.attachment_name} />
+          {isRep && m.author_id !== ctx.userId && (
+            forwarded.has(m.id)
+              ? <div className="src">✓ Girato ai genitori come avviso</div>
+              : <button className="btn link" style={{ alignSelf: 'flex-start' }} onClick={() => forward(m)}>Gira ai genitori come avviso</button>
+          )}
           <div className="src" style={{ color: m.author_id === ctx.userId ? '#E3F1EE' : undefined }}>{dateTime(m.created_at)}</div>
         </div>
       ))}

@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { supabase } from '../lib/supabase';
+import Privacy from './Privacy';
 
 export default function Login() {
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [privacy, setPrivacy] = useState(false);
 
   const send = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -15,7 +17,9 @@ export default function Login() {
       options: { emailRedirectTo: window.location.origin },
     });
     setBusy(false);
-    if (error) setError('Non è stato possibile inviare il link. Riprova tra qualche minuto.');
+    if (error) setError(/invitat|403|not allowed|signups/i.test(error.message)
+      ? 'Questo indirizzo non è stato invitato. Chiedi alla maestra o alla scuola di invitarti, poi riprova.'
+      : 'Non è stato possibile inviare il link. Riprova tra qualche minuto.');
     else setSent(true);
   };
 
@@ -27,6 +31,7 @@ export default function Login() {
         <div className="card">
           <h2>Controlla la posta</h2>
           <p>Ti abbiamo mandato un link per entrare all'indirizzo <b>{email}</b>. Aprilo da questo dispositivo.</p>
+          <p className="sub">Non arriva? Guarda nella cartella spam e aspetta un paio di minuti. Non serve nessuna password.</p>
           <button className="btn link" onClick={() => setSent(false)}>Usa un altro indirizzo</button>
         </div>
       ) : (
@@ -36,9 +41,12 @@ export default function Login() {
           </label>
           {error && <div className="error">{error}</div>}
           <button className="btn primary" disabled={busy}>Ricevi il link per entrare</button>
-          <p className="sub">Usa l'indirizzo con cui la scuola ti ha invitato. I dati sono trattati dalla scuola secondo l'informativa privacy.</p>
+          <p className="sub">Niente password: ricevi un link via email ogni volta che entri da un nuovo dispositivo. Usa l'indirizzo con cui la scuola ti ha invitato.</p>
+          <button type="button" className="btn link" style={{ alignSelf: 'flex-start' }} onClick={() => setPrivacy(true)}>Informativa privacy</button>
         </form>
       )}
-    </div></div>
+    </div>
+    {privacy && <Privacy onClose={() => setPrivacy(false)} />}
+    </div>
   );
 }

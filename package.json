@@ -10,7 +10,10 @@
     "deploy": "npm run build && wrangler deploy"
   },
   "dependencies": {
+    "@fontsource/inter": "^5.3.2",
+    "@fontsource/nunito": "^5.3.1",
     "@supabase/supabase-js": "^2.120.1",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

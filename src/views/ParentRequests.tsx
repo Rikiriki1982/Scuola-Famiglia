@@ -3,6 +3,8 @@ import { supabase } from '../lib/supabase';
 import type { Ctx, Req, Resp } from '../lib/types';
 import { KIND_LABEL } from '../lib/types';
 import { dateTime, isOpen, longDay } from '../lib/format';
+import { AttachmentLink } from '../Attachment';
+import { ROUTE_INFO } from '../lib/classify';
 
 export function useRequests(classId: string, staff: boolean) {
   const [requests, setRequests] = useState<Req[]>([]);
@@ -72,7 +74,7 @@ function RequestCard({ r, responses, ctx, onChange }: { r: Req; responses: Resp[
   return (
     <section className="card">
       <div className="between">
-        <span className={'tag' + (r.kind === 'gita' ? ' warn' : '')}>{KIND_LABEL[r.kind]}</span>
+        <span className={'tag k-' + r.kind}>{ROUTE_INFO[r.kind].emoji} {KIND_LABEL[r.kind]}</span>
         <span className="sub">
           {r.status === 'cancelled' ? 'Annullata' : openNow ? (r.deadline ? 'entro ' + dateTime(r.deadline) : 'aperta') : 'Chiusa'}
         </span>
@@ -84,6 +86,7 @@ function RequestCard({ r, responses, ctx, onChange }: { r: Req; responses: Resp[
           {r.description}
         </div>
       )}
+      <AttachmentLink path={r.attachment_path} name={r.attachment_name} />
 
       {ctx.myChildren.map((child) => {
         const myResp = mine.find((x) => x.child_id === child.id && x.user_id === ctx.userId);

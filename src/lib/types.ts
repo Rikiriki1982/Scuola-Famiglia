@@ -8,6 +8,7 @@ export interface Req {
   id: string; class_id: string; created_by: string; kind: RequestKind; title: string; description: string;
   event_date: string | null; event_time: string | null; deadline: string | null;
   require_both_guardians: boolean; status: RequestStatus; reopened: boolean; created_at: string;
+  attachment_path: string | null; attachment_name: string | null;
   request_options: Option[];
 }
 export interface Resp {
@@ -21,6 +22,7 @@ export interface CalEvent {
 export interface Announcement {
   id: string; class_id: string; author_id: string; title: string; body: string;
   on_behalf_of_teacher: boolean; created_at: string;
+  attachment_path: string | null; attachment_name: string | null;
 }
 export interface Question {
   id: string; class_id: string; asked_by: string; body: string; ai_answer: string | null; ai_source: string | null;

@@ -12,6 +12,9 @@ import TeacherRequests from './views/TeacherRequests';
 import TeacherQuestions from './views/TeacherQuestions';
 import StaffChat from './views/StaffChat';
 import ClassAdmin from './views/ClassAdmin';
+import Supervisor from './views/Supervisor';
+import Guide from './views/Guide';
+import Privacy from './views/Privacy';
 
 interface Membership { class_id: string; role: Role; classes: { id: string; name: string; school_id: string; school_year: string } }
 type Tab = { id: string; label: string; icon: IconName };
@@ -39,6 +42,8 @@ function Home({ session }: { session: Session }) {
   const [names, setNames] = useState<Map<string, string>>(new Map());
   const [tab, setTab] = useState<string>('');
   const [version, setVersion] = useState(0);
+  const [sheet, setSheet] = useState<'' | 'guide' | 'privacy'>(() => (localStorage.getItem('guideSeen') ? '' : 'guide'));
+  const closeSheet = () => { localStorage.setItem('guideSeen', '1'); setSheet(''); };
 
   useEffect(() => {
     supabase.from('class_members').select('class_id, role, classes(id, name, school_id, school_year)')
@@ -80,14 +85,14 @@ function Home({ session }: { session: Session }) {
   const tabs: Tab[] = useMemo(() => {
     const t: Tab[] = [];
     const staff = roles.has('teacher') || roles.has('admin');
-    if (staff) t.push({ id: 'manage', label: 'Richieste', icon: 'list' });
+    if (staff) t.push({ id: 'manage', label: 'Comunica', icon: 'send' });
     else t.push({ id: 'requests', label: 'Richieste', icon: 'check' });
     t.push({ id: 'calendar', label: 'Calendario', icon: 'calendar' });
     if (roles.has('teacher')) t.push({ id: 'questions', label: 'Domande', icon: 'help' });
     if (roles.has('parent') && !staff) t.push({ id: 'assistant', label: 'Assistente', icon: 'chat' });
     if (roles.has('teacher') || roles.has('rep')) t.push({ id: 'staff', label: roles.has('rep') ? 'Maestre' : 'Rappresentante', icon: 'chat' });
     t.push({ id: 'news', label: 'Avvisi', icon: 'bell' });
-    if (staff) t.push({ id: 'class', label: 'Classe', icon: 'users' });
+    if (staff) t.push({ id: 'class', label: roles.has('admin') ? 'Gestione' : 'Classe', icon: 'users' });
     return t;
   }, [roles]);
 
@@ -116,7 +121,7 @@ function Home({ session }: { session: Session }) {
     userId, email: session.user.email ?? '', classId: current.id, className: current.name, schoolId: current.school_id,
     roles, myChildren: children, names, refreshClass,
   };
-  const who = roles.has('teacher') ? 'Maestra' : roles.has('admin') ? 'Segreteria' : roles.has('rep') ? 'Rappresentante' : 'Genitore';
+  const who = roles.has('teacher') ? 'Maestra' : roles.has('admin') ? 'Supervisore' : roles.has('rep') ? 'Rappresentante' : 'Genitore';
   const title = tabs.find((x) => x.id === tab)?.label ?? '';
 
   return (
@@ -132,6 +137,7 @@ function Home({ session }: { session: Session }) {
               {classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
           )}
+          <button className="icon-btn" aria-label="Come funziona" onClick={() => setSheet('guide')}>?</button>
           <button className="btn link" onClick={() => supabase.auth.signOut()}>Esci</button>
         </div>
       </header>
@@ -143,8 +149,11 @@ function Home({ session }: { session: Session }) {
         {tab === 'questions' && <TeacherQuestions ctx={ctx} />}
         {tab === 'staff' && <StaffChat ctx={ctx} />}
         {tab === 'news' && <Announcements ctx={ctx} />}
-        {tab === 'class' && <ClassAdmin ctx={ctx} />}
+        {tab === 'class' && roles.has('admin') && <><div className="section-label">Supervisione</div><Supervisor ctx={ctx} /></>}
+        {tab === 'class' && (roles.has('teacher') || roles.has('admin')) && <><div className="section-label">Classe</div><ClassAdmin ctx={ctx} /></>}
       </main>
+      {sheet === 'guide' && <Guide roles={roles} onClose={closeSheet} onPrivacy={() => setSheet('privacy')} />}
+      {sheet === 'privacy' && <Privacy onClose={closeSheet} />}
       <nav className="tabs" aria-label="Sezioni">
         <div className="inner">
           {tabs.map((t) => (

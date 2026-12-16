@@ -4,32 +4,42 @@ import type { Child, Ctx, Req, RequestKind, Resp } from '../lib/types';
 import { DEFAULT_OPTIONS, KIND_LABEL } from '../lib/types';
 import { dateTime, isOpen, longDay } from '../lib/format';
 import { useRequests } from './ParentRequests';
+import Compose from './Compose';
+import { ROUTE_INFO } from '../lib/classify';
+import { AttachmentLink } from '../Attachment';
 
 export default function TeacherRequests({ ctx }: { ctx: Ctx }) {
   const { requests, responses, reload } = useRequests(ctx.classId, true);
   const [children, setChildren] = useState<Child[]>([]);
-  const [mode, setMode] = useState<'list' | 'new' | string>('list');
+  const [mode, setMode] = useState<'list' | 'new' | 'compose' | string>('list');
+  const [sent, setSent] = useState('');
 
   useEffect(() => {
     supabase.from('children').select('*').eq('class_id', ctx.classId).order('first_name')
       .then(({ data }) => setChildren((data ?? []) as Child[]));
   }, [ctx.classId]);
 
+  if (mode === 'compose') return <Compose ctx={ctx} onManual={() => setMode('new')} onDone={(to) => { setMode('list'); setSent(to ? 'Inviato a ' + to + '.' : ''); reload(); }} />;
   if (mode === 'new') return <NewRequest ctx={ctx} onDone={() => { setMode('list'); reload(); }} />;
   const detail = requests.find((r) => r.id === mode);
   if (detail) return <Detail r={detail} responses={responses} kids={children} ctx={ctx} onBack={() => setMode('list')} onChange={reload} />;
 
   return (
     <>
-      <button className="btn primary" onClick={() => setMode('new')}>+ Nuova richiesta</button>
-      {requests.length === 0 && <p className="sub">Nessuna richiesta. Creane una: le famiglie ricevono un avviso e il calendario si aggiorna da solo.</p>}
+      <button className="hero" onClick={() => { setSent(''); setMode('compose'); }}>
+        <span className="hero-icon" aria-hidden="true">✏️</span>
+        <span><span className="hero-title">Cosa vuoi comunicare?</span><span className="hero-sub">Scrivi, incolla o allega un PDF: ci penso io a mandarlo alle persone giuste.</span></span>
+      </button>
+      {sent && <div className="notice">✓ {sent}</div>}
+      {requests.length > 0 && <div className="section-label">Inviate</div>}
+      {requests.length === 0 && <p className="sub">Ancora nessuna comunicazione. Premi il pulsante qui sopra per iniziare.</p>}
       {requests.map((r) => {
         const answered = new Set(responses.filter((x) => x.request_id === r.id).map((x) => x.child_id)).size;
         const pct = children.length ? Math.round((answered / children.length) * 100) : 0;
         return (
           <button key={r.id} className="card" style={{ textAlign: 'left' }} onClick={() => setMode(r.id)}>
             <div className="between" style={{ width: '100%' }}>
-              <span className={'tag' + (r.status === 'draft' ? ' grey' : r.kind === 'gita' ? ' warn' : '')}>{KIND_LABEL[r.kind]}</span>
+              <span className={'tag k-' + r.kind + (r.status === 'draft' ? ' grey' : '')}>{ROUTE_INFO[r.kind].emoji} {KIND_LABEL[r.kind]}</span>
               <span className="sub">{statusText(r)}</span>
             </div>
             <div style={{ fontWeight: 600, fontSize: 16 }}>{r.title}</div>
@@ -145,6 +155,7 @@ function Detail({ r, responses, kids, ctx, onBack, onChange }: { r: Req; respons
         <h2 className={r.status === 'cancelled' ? 'cancelled' : ''}>{r.title}</h2>
         {r.event_date && <div className="sub">{longDay(r.event_date)}{r.event_time ? ', ' + r.event_time : ''}</div>}
         {r.description && <div style={{ whiteSpace: 'pre-line' }}>{r.description}</div>}
+        <AttachmentLink path={r.attachment_path} name={r.attachment_name} />
         <div className="row wrap">
           {r.request_options.map((o) => (
             <span key={o.id} className="chip">{o.label}: {new Set(rs.filter((x) => x.option_id === o.id).map((x) => x.child_id)).size}</span>

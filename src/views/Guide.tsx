@@ -1,0 +1,89 @@
+import type { Role } from '../lib/types';
+
+type Step = [string, string, string];
+
+const COMMON: Step[] = [
+  ['🔑', 'Come si entra', "Non c'è nessuna password. Scrivi la tua email e apri il link che ti arriva. Se cambi telefono, rifai lo stesso. Se cambi email, chiedi alla scuola di invitarti di nuovo."],
+  ['📅', 'Calendario', 'Gite, feste e riunioni entrano da sole nel calendario della classe. Se un evento viene annullato, lo vedi barrato.'],
+];
+
+const GUIDES: Record<Role, { title: string; intro: string; steps: Step[] }> = {
+  teacher: {
+    title: 'Guida per la maestra',
+    intro: 'Con questa app comunichi con le famiglie senza gruppi WhatsApp.',
+    steps: [
+      ['✏️', 'Premi "Cosa vuoi comunicare?"', 'Scrivi o incolla il messaggio, e se vuoi allega un PDF. Premi Avanti.'],
+      ['🧭', 'Controlla la proposta', "L'app capisce il tipo di messaggio e a chi mandarlo: gita, presenza, sondaggio, avviso, informazioni private oppure il rappresentante. Se non è giusto, tocca un'altra scelta."],
+      ['📨', 'Invia', 'Le famiglie lo vedono subito. Alla scadenza la richiesta si chiude da sola e vedi chi non ha risposto.'],
+      ['🔒', 'Informazioni private', 'Allergie, salute e dati personali vanno come "Raccolta informazioni privata": le risposte le vedi solo tu.'],
+      ['💬', 'Rappresentante', 'Per cose da organizzare tra genitori (regali, collette) scrivi al rappresentante: lui gira l\'avviso alla classe.'],
+      ['❓', 'Domande dei genitori', "L'assistente risponde da solo quando può. Le domande che non sa gestire arrivano a te nella scheda Domande."],
+      ...COMMON,
+    ],
+  },
+  admin: {
+    title: 'Guida per il supervisore',
+    intro: 'Il supervisore decide chi entra nella classe.',
+    steps: [
+      ['👥', 'Invita le maestre', 'Da Supervisione scrivi l\'email della maestra: solo chi è invitato può entrare. Poi mandale l\'indirizzo dell\'app.'],
+      ['👀', 'Controlla i primi accessi', 'Vedi chi è entrato, quando, e quante comunicazioni ha inviato.'],
+      ['🤝', 'Passaggio di consegne', 'Invita la nuova persona come supervisore. Quando è entrata, premi "Lascia il ruolo di supervisore".'],
+      ...COMMON,
+    ],
+  },
+  rep: {
+    title: 'Guida per il rappresentante',
+    intro: 'Sei il ponte tra le maestre e i genitori.',
+    steps: [
+      ['💬', 'Chat con le maestre', 'Le maestre ti scrivono nella scheda Maestre. Le famiglie non la vedono.'],
+      ['📣', 'Gira gli avvisi', 'Sotto ogni messaggio della maestra c\'è "Gira ai genitori come avviso". Oppure scrivi un avviso dalla scheda Avvisi.'],
+      ['✅', 'Prese visione', 'Vedi quante famiglie hanno letto ogni avviso. Non ci sono risposte pubbliche: niente catene di messaggi.'],
+      ...COMMON,
+    ],
+  },
+  parent: {
+    title: 'Guida per i genitori',
+    intro: 'Qui trovi tutto quello che riguarda la classe di tuo figlio.',
+    steps: [
+      ['✅', 'Richieste', 'Gite, presenze e sondaggi: rispondi con un tocco. Puoi cambiare risposta finché la richiesta è aperta.'],
+      ['👀', 'Cosa vedono gli altri', 'Per gite, presenze e sondaggi le altre famiglie vedono la tua risposta. Le informazioni private (allergie, salute) le vede solo la maestra.'],
+      ['🤖', 'Assistente', "Fai una domanda: l'assistente risponde con le informazioni della scuola. Se la risposta non basta, premi \"Non mi basta\" e la domanda va alla maestra."],
+      ['📣', 'Avvisi', 'Il rappresentante pubblica gli avvisi della classe. Premi "Presa visione" quando li hai letti.'],
+      ...COMMON,
+    ],
+  },
+};
+
+export function guideRole(roles: Set<Role>): Role {
+  if (roles.has('admin') && !roles.has('teacher')) return 'admin';
+  if (roles.has('teacher')) return 'teacher';
+  if (roles.has('rep')) return 'rep';
+  return 'parent';
+}
+
+export default function Guide({ roles, onClose, onPrivacy }: { roles: Set<Role>; onClose: () => void; onPrivacy: () => void }) {
+  const list: Role[] = (['teacher', 'admin', 'rep', 'parent'] as Role[]).filter((r) => roles.has(r));
+  if (!list.length) list.push('parent');
+  return (
+    <div className="sheet" role="dialog" aria-modal="true" aria-label="Come funziona">
+      <div className="sheet-inner">
+        <div className="between"><h1>Come funziona</h1><button className="btn" onClick={onClose}>Ho capito</button></div>
+        {list.map((r) => {
+          const g = GUIDES[r];
+          return (
+            <section key={r} className="card">
+              <h2>{g.title}</h2>
+              <p className="sub">{g.intro}</p>
+              <ol className="steps">
+                {g.steps.map(([icon, t, d]) => (
+                  <li key={t}><span className="step-icon" aria-hidden="true">{icon}</span><div><b>{t}</b><div className="sub">{d}</div></div></li>
+                ))}
+              </ol>
+            </section>
+          );
+        })}
+        <button className="btn link" style={{ alignSelf: 'center' }} onClick={onPrivacy}>Leggi l'informativa privacy</button>
+      </div>
+    </div>
+  );
+}

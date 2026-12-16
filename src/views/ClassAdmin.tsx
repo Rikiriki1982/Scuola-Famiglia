@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import type { Child, Ctx, Role } from '../lib/types';
 
-const ROLE_LABEL: Record<Role, string> = { teacher: 'Maestra', rep: 'Rappresentante', parent: 'Genitore', admin: 'Segreteria' };
+const ROLE_LABEL: Record<Role, string> = { teacher: 'Maestra', rep: 'Rappresentante', parent: 'Genitore', admin: 'Supervisore' };
 
 interface Inv { id: string; email: string; role: Role; child_id: string | null; claimed_at: string | null }
 interface Member { user_id: string; role: Role; profiles: { email: string; full_name: string } | null }
@@ -61,12 +61,12 @@ export default function ClassAdmin({ ctx }: { ctx: Ctx }) {
       </section>
 
       <form className="card" onSubmit={invite}>
-        <h2>Invita una persona</h2>
+        <h2>Invita un genitore o il rappresentante</h2>
         <label className="field">Email<input className="input" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></label>
         <div className="grid2">
           <label className="field">Ruolo
             <select className="input" value={role} onChange={(e) => setRole(e.target.value as Role)}>
-              {(Object.keys(ROLE_LABEL) as Role[]).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
+              {(['parent', 'rep'] as Role[]).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
             </select>
           </label>
           {role === 'parent' && (

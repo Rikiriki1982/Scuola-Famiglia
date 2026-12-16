@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import type { Announcement, Ctx } from '../lib/types';
 import { dateTime } from '../lib/format';
+import { AttachmentLink } from '../Attachment';
 
 export default function Announcements({ ctx }: { ctx: Ctx }) {
   const [list, setList] = useState<Announcement[]>([]);
@@ -39,6 +40,7 @@ export default function Announcements({ ctx }: { ctx: Ctx }) {
             <div className="sub">{ctx.names.get(a.author_id) ?? 'Rappresentante'}{a.on_behalf_of_teacher ? ' · su richiesta della maestra' : ''} · {dateTime(a.created_at)}</div>
             <h2>{a.title}</h2>
             <div style={{ whiteSpace: 'pre-line' }}>{a.body}</div>
+            <AttachmentLink path={a.attachment_path} name={a.attachment_name} />
             {read
               ? <div className="sub" style={{ fontWeight: 600, color: 'var(--accent-ink)' }}>{isRep || ctx.roles.has('teacher') ? `Letto da ${n} su ${families}` : 'Letto'}</div>
               : <button className="btn primary" style={{ alignSelf: 'flex-start' }} onClick={() => markRead(a.id)}>Presa visione</button>}
