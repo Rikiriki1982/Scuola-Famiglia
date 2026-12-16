@@ -53,7 +53,7 @@ export default function Login() {
   return (
     <div className="login">
       <div className="login-head">
-        <img src="/img/logo-carta.webp" alt="" width={150} height={116} />
+        <img src="/img/logo-carta.webp" alt="" width={150} height={113} />
         <div className="wordmark">Classe</div>
         <p>Scuola e famiglie, più vicini.</p>
       </div>
@@ -97,7 +97,7 @@ export default function Login() {
         <button type="button" className="btn link" style={{ alignSelf: 'center' }} onClick={() => setPrivacy(true)}>Informativa privacy</button>
       </div>
       </div>
-      <img className="login-kids" src="/img/bambini-carta.webp" alt="" width={770} height={610} />
+      <div className="login-scene" aria-hidden="true"><span className="login-sun" /><img className="login-kids" src="/img/bambini-carta.webp" alt="" width={779} height={900} /></div>
       {privacy && <Privacy onClose={() => setPrivacy(false)} />}
     </div>
   );
