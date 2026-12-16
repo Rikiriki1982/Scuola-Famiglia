@@ -39,7 +39,7 @@ export default function ClassAdmin({ ctx }: { ctx: Ctx }) {
     const { error } = await supabase.from('invitations').insert({
       class_id: ctx.classId, email: email.trim().toLowerCase(), role, child_id: role === 'parent' && child ? child : null, created_by: ctx.userId,
     });
-    setMsg(error ? 'Invito non salvato.' : `Fatto. Manda a ${email.trim()} l'indirizzo di questa app: entrerà con un link via email.`);
+    setMsg(error ? 'Invito non salvato.' : `Fatto. Manda a ${email.trim()} l'indirizzo ${window.location.origin}. Al primo accesso tocca "Primo accesso o password dimenticata", riceve un codice e sceglie la password.`);
     setEmail(''); setChild(''); load(); ctx.refreshClass();
   };
 

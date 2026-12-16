@@ -1,9 +1,12 @@
+import { useState } from 'react';
 import type { Role } from '../lib/types';
+import { SetPassword } from './Login';
 
 type Step = [string, string, string];
 
 const COMMON: Step[] = [
-  ['🔑', 'Come si entra', "Non c'è nessuna password. Scrivi la tua email e apri il link che ti arriva. Se cambi telefono, rifai lo stesso. Se cambi email, chiedi alla scuola di invitarti di nuovo."],
+  ['🔑', 'Come si entra', "Con email e password. La prima volta, o se dimentichi la password, tocca \"Primo accesso o password dimenticata\": ti arriva un codice via email e scegli la password. Poi resti collegato."],
+  ['📲', 'App sul telefono', "Android: tocca \"Installa\". iPhone: in Safari tocca Condividi e poi \"Aggiungi alla schermata Home\"."],
   ['📅', 'Calendario', 'Gite, feste e riunioni entrano da sole nel calendario della classe. Se un evento viene annullato, lo vedi barrato.'],
 ];
 
@@ -62,7 +65,8 @@ export function guideRole(roles: Set<Role>): Role {
   return 'parent';
 }
 
-export default function Guide({ roles, onClose, onPrivacy }: { roles: Set<Role>; onClose: () => void; onPrivacy: () => void }) {
+export default function Guide({ roles, email, onClose, onPrivacy }: { roles: Set<Role>; email?: string; onClose: () => void; onPrivacy: () => void }) {
+  const [pw, setPw] = useState<'' | 'open' | 'done'>('');
   const list: Role[] = (['teacher', 'admin', 'rep', 'parent'] as Role[]).filter((r) => roles.has(r));
   if (!list.length) list.push('parent');
   return (
@@ -83,6 +87,13 @@ export default function Guide({ roles, onClose, onPrivacy }: { roles: Set<Role>;
             </section>
           );
         })}
+        <section className="card">
+          <h2>Il mio account</h2>
+          {email && <p className="sub">Sei entrato come <b>{email}</b>.</p>}
+          {pw === 'open' ? <SetPassword title="Cambia password" onDone={() => setPw('done')} />
+            : pw === 'done' ? <div className="notice">✓ Password cambiata.</div>
+            : <button className="btn" style={{ alignSelf: 'flex-start' }} onClick={() => setPw('open')}>Cambia password</button>}
+        </section>
         <button className="btn link" style={{ alignSelf: 'center' }} onClick={onPrivacy}>Leggi l'informativa privacy</button>
       </div>
     </div>

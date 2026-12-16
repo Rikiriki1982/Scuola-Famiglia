@@ -130,3 +130,9 @@ ol.steps li { display: flex; gap: 12px; align-items: flex-start; }
 .conflict.new { background: var(--accent-soft); color: var(--accent-ink); }
 .conflict .sub { color: inherit; font-weight: 700; text-transform: uppercase; font-size: 11px; letter-spacing: .05em; }
 .clamp { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+
+.brand { display: flex; gap: 14px; align-items: center; }
+.brand img { border-radius: 14px; flex: none; }
+.input.code { font-size: 28px; letter-spacing: .35em; text-align: center; font-weight: 600; }
+.install { display: flex; gap: 12px; align-items: center; background: #fff; border: 1px dashed var(--accent); border-radius: 16px; padding: 12px 14px; }
+.install > span:first-child { font-size: 26px; }

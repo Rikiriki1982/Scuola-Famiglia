@@ -1,52 +1,127 @@
 import { useState } from 'react';
 import { supabase } from '../lib/supabase';
 import Privacy from './Privacy';
+import InstallHint from '../InstallHint';
+
+export const NEEDS_PASSWORD = 'needsPassword';
+
+type Mode = 'login' | 'email' | 'code';
 
 export default function Login() {
+  const [mode, setMode] = useState<Mode>('login');
   const [email, setEmail] = useState('');
-  const [sent, setSent] = useState(false);
+  const [password, setPassword] = useState('');
+  const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [privacy, setPrivacy] = useState(false);
 
-  const send = async (e: React.FormEvent) => {
+  const go = (m: Mode) => { setMode(m); setError(''); };
+
+  const login = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true); setError('');
-    const { error } = await supabase.auth.signInWithOtp({
-      email: email.trim(),
-      options: { emailRedirectTo: window.location.origin },
-    });
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    setBusy(false);
+    if (error) setError(/invalid/i.test(error.message)
+      ? 'Email o password non corretti. Se non hai ancora una password, usa "Primo accesso o password dimenticata".'
+      : 'Accesso non riuscito. Riprova tra poco.');
+  };
+
+  const sendCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true); setError('');
+    const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: true } });
     setBusy(false);
     if (error) setError(/invitat|403|not allowed|signups/i.test(error.message)
       ? 'Questo indirizzo non è stato invitato. Chiedi alla maestra o alla scuola di invitarti, poi riprova.'
-      : 'Non è stato possibile inviare il link. Riprova tra qualche minuto.');
-    else setSent(true);
+      : /rate|seconds|too many/i.test(error.message)
+        ? 'Hai chiesto troppi codici di seguito. Aspetta qualche minuto e riprova.'
+        : 'Non è stato possibile inviare il codice. Riprova tra qualche minuto.');
+    else go('code');
+  };
+
+  const verify = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true); setError('');
+    localStorage.setItem(NEEDS_PASSWORD, '1');
+    const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code.replace(/\D/g, ''), type: 'email' });
+    setBusy(false);
+    if (error) { localStorage.removeItem(NEEDS_PASSWORD); setError('Codice non valido o scaduto. Controlla le cifre o chiedine uno nuovo.'); }
   };
 
   return (
-    <div className="app"><div className="main" style={{ paddingTop: 48 }}>
-      <h1>Comunicazioni di classe</h1>
-      <p className="sub">Richieste, calendario e avvisi della classe, senza gruppi WhatsApp.</p>
-      {sent ? (
-        <div className="card">
-          <h2>Controlla la posta</h2>
-          <p>Ti abbiamo mandato un link per entrare all'indirizzo <b>{email}</b>. Aprilo da questo dispositivo.</p>
-          <p className="sub">Non arriva? Guarda nella cartella spam e aspetta un paio di minuti. Non serve nessuna password.</p>
-          <button className="btn link" onClick={() => setSent(false)}>Usa un altro indirizzo</button>
-        </div>
-      ) : (
-        <form className="card" onSubmit={send}>
-          <label className="field">Email
-            <input className="input" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-          </label>
-          {error && <div className="error">{error}</div>}
-          <button className="btn primary" disabled={busy}>Ricevi il link per entrare</button>
-          <p className="sub">Niente password: ricevi un link via email ogni volta che entri da un nuovo dispositivo. Usa l'indirizzo con cui la scuola ti ha invitato.</p>
-          <button type="button" className="btn link" style={{ alignSelf: 'flex-start' }} onClick={() => setPrivacy(true)}>Informativa privacy</button>
-        </form>
-      )}
+    <div className="app">
+      <div className="main" style={{ paddingTop: 40 }}>
+        <div className="brand"><img src="/icon-192.png" alt="" width={56} height={56} /><div><h1>Comunicazioni di classe</h1><p className="sub">Richieste, calendario e avvisi della classe, senza gruppi WhatsApp.</p></div></div>
+
+        {mode === 'login' && (
+          <form className="card" onSubmit={login}>
+            <label className="field">Email<input className="input" type="email" required autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
+            <label className="field">Password<input className="input" type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} /></label>
+            {error && <div className="error">{error}</div>}
+            <button className="btn primary big" disabled={busy}>{busy ? 'Accesso…' : 'Entra'}</button>
+            <button type="button" className="btn link" style={{ alignSelf: 'center' }} onClick={() => go('email')}>Primo accesso o password dimenticata?</button>
+          </form>
+        )}
+
+        {mode === 'email' && (
+          <form className="card" onSubmit={sendCode}>
+            <h2>Ricevi un codice</h2>
+            <p className="sub">Scrivi l'email con cui la scuola ti ha invitato. Ti mandiamo un codice: poi scegli la tua password.</p>
+            <label className="field">Email<input className="input" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
+            {error && <div className="error">{error}</div>}
+            <button className="btn primary big" disabled={busy}>{busy ? 'Invio…' : 'Mandami il codice'}</button>
+            <button type="button" className="btn link" style={{ alignSelf: 'center' }} onClick={() => go('login')}>← Torna all'accesso</button>
+          </form>
+        )}
+
+        {mode === 'code' && (
+          <form className="card" onSubmit={verify}>
+            <h2>Scrivi il codice</h2>
+            <p className="sub">L'abbiamo mandato a <b>{email}</b>. Non arriva? Guarda nella cartella spam e aspetta un paio di minuti.</p>
+            <input className="input code" inputMode="numeric" autoComplete="one-time-code" aria-label="Codice" required
+              value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 8))} placeholder="123456" />
+            {error && <div className="error">{error}</div>}
+            <button className="btn primary big" disabled={busy || code.length < 6}>{busy ? 'Controllo…' : 'Continua'}</button>
+            <button type="button" className="btn link" style={{ alignSelf: 'center' }} onClick={() => { setCode(''); go('email'); }}>Mandami un altro codice</button>
+          </form>
+        )}
+
+        <InstallHint />
+        <button type="button" className="btn link" style={{ alignSelf: 'center' }} onClick={() => setPrivacy(true)}>Informativa privacy</button>
+      </div>
+      {privacy && <Privacy onClose={() => setPrivacy(false)} />}
     </div>
-    {privacy && <Privacy onClose={() => setPrivacy(false)} />}
-    </div>
+  );
+}
+
+export function SetPassword({ onDone, title = 'Scegli la tua password' }: { onDone: () => void; title?: string }) {
+  const [pw, setPw] = useState('');
+  const [pw2, setPw2] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (pw.length < 8) { setError('Almeno 8 caratteri.'); return; }
+    if (pw !== pw2) { setError('Le due password non sono uguali.'); return; }
+    setBusy(true); setError('');
+    const { error } = await supabase.auth.updateUser({ password: pw });
+    setBusy(false);
+    if (error) setError(/same|different/i.test(error.message) ? 'È uguale a quella di prima: scegline una diversa.' : /weak|short/i.test(error.message) ? 'Password troppo semplice: usa almeno 8 caratteri, con lettere e numeri.' : 'Non salvata, riprova.');
+    else { localStorage.removeItem(NEEDS_PASSWORD); onDone(); }
+  };
+
+  return (
+    <form className="card" onSubmit={save}>
+      <h2>{title}</h2>
+      <p className="sub">Almeno 8 caratteri. La userai per entrare dall'app sul telefono.</p>
+      <input type="email" autoComplete="username" hidden readOnly />
+      <label className="field">Nuova password<input className="input" type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} /></label>
+      <label className="field">Ripeti la password<input className="input" type="password" autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} /></label>
+      {error && <div className="error">{error}</div>}
+      <button className="btn primary big" disabled={busy}>{busy ? 'Salvo…' : 'Salva la password'}</button>
+    </form>
   );
 }

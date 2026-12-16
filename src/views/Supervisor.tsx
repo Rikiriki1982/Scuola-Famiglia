@@ -24,7 +24,7 @@ export default function Supervisor({ ctx }: { ctx: Ctx }) {
     const addr = email.trim().toLowerCase();
     const { error } = await supabase.from('invitations').insert({ class_id: ctx.classId, email: addr, role, created_by: ctx.userId });
     if (error) { setErr('Invito non salvato.'); return; }
-    setMsg(`Fatto. Manda a ${addr} questo indirizzo: ${window.location.origin}. Entrerà con la sua email, senza password.`);
+    setMsg(`Fatto. Manda a ${addr} questo indirizzo: ${window.location.origin}. Al primo accesso tocca "Primo accesso o password dimenticata", riceve un codice via email e sceglie la password.`);
     setEmail(''); load(); ctx.refreshClass();
   };
 

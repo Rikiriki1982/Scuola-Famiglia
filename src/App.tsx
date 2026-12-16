@@ -3,7 +3,8 @@ import type { Session } from '@supabase/supabase-js';
 import { supabase } from './lib/supabase';
 import type { Child, Ctx, Role } from './lib/types';
 import { Icon, type IconName } from './Icon';
-import Login from './views/Login';
+import Login, { NEEDS_PASSWORD, SetPassword } from './views/Login';
+import InstallHint from './InstallHint';
 import ParentRequests from './views/ParentRequests';
 import Calendar from './views/Calendar';
 import Assistant from './views/Assistant';
@@ -32,6 +33,20 @@ export default function App() {
 
   if (!ready) return null;
   if (!session) return <Login />;
+  return <AfterLogin session={session} />;
+}
+
+function AfterLogin({ session }: { session: Session }) {
+  const [needs, setNeeds] = useState(() => localStorage.getItem(NEEDS_PASSWORD) === '1');
+  if (needs) {
+    return (
+      <div className="app"><div className="main" style={{ paddingTop: 40 }}>
+        <h1>Benvenuto!</h1>
+        <p className="sub">Hai confermato l'email <b>{session.user.email}</b>. Ultimo passo:</p>
+        <SetPassword onDone={() => setNeeds(false)} />
+      </div></div>
+    );
+  }
   return <Home session={session} />;
 }
 
@@ -143,6 +158,7 @@ function Home({ session }: { session: Session }) {
         </div>
       </header>
       <main className="main">
+        <InstallHint />
         {tab === 'requests' && <ParentRequests ctx={ctx} />}
         {tab === 'manage' && <TeacherRequests ctx={ctx} />}
         {tab === 'calendar' && <Calendar ctx={ctx} />}
@@ -153,7 +169,7 @@ function Home({ session }: { session: Session }) {
         {tab === 'class' && roles.has('admin') && <><div className="section-label">Supervisione</div><Supervisor ctx={ctx} /></>}
         {tab === 'class' && (roles.has('teacher') || roles.has('admin')) && <><div className="section-label">Classe</div><ClassAdmin ctx={ctx} /></>}
       </main>
-      {sheet === 'guide' && <Guide roles={roles} onClose={closeSheet} onPrivacy={() => setSheet('privacy')} />}
+      {sheet === 'guide' && <Guide roles={roles} email={ctx.email} onClose={closeSheet} onPrivacy={() => setSheet('privacy')} />}
       {sheet === 'privacy' && <Privacy onClose={closeSheet} />}
       <nav className="tabs" aria-label="Sezioni">
         <div className="inner">
