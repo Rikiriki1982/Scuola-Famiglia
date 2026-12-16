@@ -1,0 +1,187 @@
+import { useEffect, useState } from 'react';
+import { supabase } from '../lib/supabase';
+import type { Child, Ctx, Req, RequestKind, Resp } from '../lib/types';
+import { DEFAULT_OPTIONS, KIND_LABEL } from '../lib/types';
+import { dateTime, isOpen, longDay } from '../lib/format';
+import { useRequests } from './ParentRequests';
+
+export default function TeacherRequests({ ctx }: { ctx: Ctx }) {
+  const { requests, responses, reload } = useRequests(ctx.classId, true);
+  const [children, setChildren] = useState<Child[]>([]);
+  const [mode, setMode] = useState<'list' | 'new' | string>('list');
+
+  useEffect(() => {
+    supabase.from('children').select('*').eq('class_id', ctx.classId).order('first_name')
+      .then(({ data }) => setChildren((data ?? []) as Child[]));
+  }, [ctx.classId]);
+
+  if (mode === 'new') return <NewRequest ctx={ctx} onDone={() => { setMode('list'); reload(); }} />;
+  const detail = requests.find((r) => r.id === mode);
+  if (detail) return <Detail r={detail} responses={responses} kids={children} ctx={ctx} onBack={() => setMode('list')} onChange={reload} />;
+
+  return (
+    <>
+      <button className="btn primary" onClick={() => setMode('new')}>+ Nuova richiesta</button>
+      {requests.length === 0 && <p className="sub">Nessuna richiesta. Creane una: le famiglie ricevono un avviso e il calendario si aggiorna da solo.</p>}
+      {requests.map((r) => {
+        const answered = new Set(responses.filter((x) => x.request_id === r.id).map((x) => x.child_id)).size;
+        const pct = children.length ? Math.round((answered / children.length) * 100) : 0;
+        return (
+          <button key={r.id} className="card" style={{ textAlign: 'left' }} onClick={() => setMode(r.id)}>
+            <div className="between" style={{ width: '100%' }}>
+              <span className={'tag' + (r.status === 'draft' ? ' grey' : r.kind === 'gita' ? ' warn' : '')}>{KIND_LABEL[r.kind]}</span>
+              <span className="sub">{statusText(r)}</span>
+            </div>
+            <div style={{ fontWeight: 600, fontSize: 16 }}>{r.title}</div>
+            {r.status !== 'draft' && (
+              <>
+                <div className="bar" style={{ width: '100%' }}><div style={{ width: pct + '%' }} /></div>
+                <div className="sub">{answered} risposte su {children.length} bambini</div>
+              </>
+            )}
+          </button>
+        );
+      })}
+      <p className="sub">Alla scadenza le richieste si chiudono da sole.</p>
+    </>
+  );
+}
+
+function statusText(r: Req) {
+  if (r.status === 'draft') return 'Bozza';
+  if (r.status === 'cancelled') return 'Annullata';
+  if (!isOpen(r)) return 'Chiusa';
+  return r.deadline ? 'entro ' + dateTime(r.deadline) : 'Aperta';
+}
+
+function NewRequest({ ctx, onDone }: { ctx: Ctx; onDone: () => void }) {
+  const [kind, setKind] = useState<RequestKind>('presenza');
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [eventDate, setEventDate] = useState('');
+  const [eventTime, setEventTime] = useState('');
+  const [deadline, setDeadline] = useState('');
+  const [both, setBoth] = useState(false);
+  const [options, setOptions] = useState<string[]>(DEFAULT_OPTIONS.presenza);
+  const [error, setError] = useState('');
+
+  const changeKind = (k: RequestKind) => { setKind(k); setOptions(DEFAULT_OPTIONS[k]); };
+
+  const save = async (status: 'draft' | 'published') => {
+    if (!title.trim()) { setError('Manca il titolo.'); return; }
+    if (kind !== 'info' && options.filter((o) => o.trim()).length === 0) { setError('Aggiungi almeno una risposta possibile.'); return; }
+    const { data, error } = await supabase.from('requests').insert({
+      class_id: ctx.classId, created_by: ctx.userId, kind, title: title.trim(), description: description.trim(),
+      event_date: eventDate || null, event_time: eventTime || null,
+      deadline: deadline ? new Date(deadline).toISOString() : null,
+      require_both_guardians: both, status: 'draft',
+    }).select().single();
+    if (error || !data) { setError('Non è stato possibile salvare la richiesta.'); return; }
+    const opts = options.map((o) => o.trim()).filter(Boolean).map((label, position) => ({ request_id: data.id, label, position }));
+    if (opts.length) await supabase.from('request_options').insert(opts);
+    if (status === 'published') await supabase.from('requests').update({ status: 'published' }).eq('id', data.id);
+    onDone();
+  };
+
+  return (
+    <div className="card">
+      <div className="between"><h2>Nuova richiesta</h2><button className="btn link" onClick={onDone}>Annulla</button></div>
+      <label className="field">Tipo
+        <select className="input" value={kind} onChange={(e) => changeKind(e.target.value as RequestKind)}>
+          {(Object.keys(KIND_LABEL) as RequestKind[]).map((k) => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}
+        </select>
+      </label>
+      <label className="field">Titolo<input className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Es. Gita al museo" /></label>
+      <label className="field">Dettagli<textarea className="input" rows={3} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Orari, quota, cosa portare…" /></label>
+      <div className="grid2">
+        <label className="field">Data evento<input className="input" type="date" value={eventDate} onChange={(e) => setEventDate(e.target.value)} /></label>
+        <label className="field">Ora<input className="input" value={eventTime} onChange={(e) => setEventTime(e.target.value)} placeholder="Es. 8:30" /></label>
+      </div>
+      <label className="field">Scadenza delle risposte<input className="input" type="datetime-local" value={deadline} onChange={(e) => setDeadline(e.target.value)} /></label>
+      {kind === 'info' ? (
+        <p className="sub">Le famiglie rispondono con un testo. Solo tu vedi le risposte (adatto ad allergie o informazioni private).</p>
+      ) : (
+        <div className="field" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <span style={{ fontSize: 13, fontWeight: 600 }}>Risposte possibili</span>
+          {options.map((o, i) => (
+            <div key={i} className="row">
+              <input className="input grow" aria-label={'Risposta ' + (i + 1)} value={o} onChange={(e) => setOptions(options.map((x, j) => (j === i ? e.target.value : x)))} />
+              <button className="btn" aria-label="Togli risposta" onClick={() => setOptions(options.filter((_, j) => j !== i))}>×</button>
+            </div>
+          ))}
+          <button className="btn link" style={{ alignSelf: 'flex-start' }} onClick={() => setOptions([...options, ''])}>+ Aggiungi una risposta</button>
+        </div>
+      )}
+      <label className="row"><input type="checkbox" checked={both} onChange={(e) => setBoth(e.target.checked)} /> Richiedi la risposta di entrambi i genitori</label>
+      {eventDate && <p className="sub">Con la data, l'evento entra da solo nel calendario della classe.</p>}
+      {error && <div className="error">{error}</div>}
+      <div className="row">
+        <button className="btn grow" onClick={() => save('draft')}>Salva bozza</button>
+        <button className="btn primary grow" onClick={() => save('published')}>Pubblica</button>
+      </div>
+    </div>
+  );
+}
+
+function Detail({ r, responses, kids, ctx, onBack, onChange }: { r: Req; responses: Resp[]; kids: Child[]; ctx: Ctx; onBack: () => void; onChange: () => void }) {
+  const rs = responses.filter((x) => x.request_id === r.id);
+  const optLabel = new Map(r.request_options.map((o) => [o.id, o.label]));
+  const missing = kids.filter((k) => !rs.some((x) => x.child_id === k.id));
+
+  const setStatus = async (status: string, extra: Record<string, unknown> = {}) => {
+    await supabase.from('requests').update({ status, ...extra }).eq('id', r.id);
+    onChange();
+  };
+  const reopen = async () => {
+    const d = new Date(); d.setDate(d.getDate() + 3);
+    await setStatus('published', { deadline: d.toISOString(), reopened: true });
+  };
+
+  return (
+    <>
+      <button className="btn link" style={{ alignSelf: 'flex-start' }} onClick={onBack}>← Tutte le richieste</button>
+      <section className="card">
+        <div className="between"><span className="tag">{KIND_LABEL[r.kind]}</span><span className="sub">{statusText(r)}</span></div>
+        <h2 className={r.status === 'cancelled' ? 'cancelled' : ''}>{r.title}</h2>
+        {r.event_date && <div className="sub">{longDay(r.event_date)}{r.event_time ? ', ' + r.event_time : ''}</div>}
+        {r.description && <div style={{ whiteSpace: 'pre-line' }}>{r.description}</div>}
+        <div className="row wrap">
+          {r.request_options.map((o) => (
+            <span key={o.id} className="chip">{o.label}: {new Set(rs.filter((x) => x.option_id === o.id).map((x) => x.child_id)).size}</span>
+          ))}
+          <span className="chip wait">In attesa: {missing.length}</span>
+        </div>
+        <div className="row wrap">
+          {r.status === 'draft' && <button className="btn primary" onClick={() => setStatus('published')}>Pubblica</button>}
+          {isOpen(r) && <button className="btn" onClick={() => setStatus('closed')}>Chiudi ora</button>}
+          {r.status === 'closed' && !r.reopened && <button className="btn" onClick={reopen}>Riapri per 3 giorni</button>}
+          {r.status !== 'cancelled' && r.status !== 'draft' && (
+            <button className="btn" onClick={() => { if (confirm('Annullare la richiesta? Le famiglie la vedranno come annullata.')) setStatus('cancelled'); }}>Annulla</button>
+          )}
+        </div>
+      </section>
+      {r.status !== 'draft' && (
+        <section className="card">
+          <h2>Risposte</h2>
+          <table className="list">
+            <thead><tr><th>Bambino</th><th>Risposta</th><th>Da</th></tr></thead>
+            <tbody>
+              {kids.map((k) => {
+                const mine = rs.filter((x) => x.child_id === k.id);
+                if (!mine.length) return <tr key={k.id}><td>{k.first_name} {k.last_initial}</td><td><span className="chip wait">In attesa</span></td><td /></tr>;
+                return mine.map((x, i) => (
+                  <tr key={x.id}>
+                    <td>{i === 0 ? `${k.first_name} ${k.last_initial}` : ''}</td>
+                    <td>{x.option_id ? optLabel.get(x.option_id) : x.text_answer}</td>
+                    <td className="sub">{ctx.names.get(x.user_id) ?? ''}</td>
+                  </tr>
+                ));
+              })}
+            </tbody>
+          </table>
+          {r.require_both_guardians && <p className="sub">Questa richiesta chiede la risposta di entrambi i genitori.</p>}
+        </section>
+      )}
+    </>
+  );
+}

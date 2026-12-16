@@ -1,0 +1,159 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { Session } from '@supabase/supabase-js';
+import { supabase } from './lib/supabase';
+import type { Child, Ctx, Role } from './lib/types';
+import { Icon, type IconName } from './Icon';
+import Login from './views/Login';
+import ParentRequests from './views/ParentRequests';
+import Calendar from './views/Calendar';
+import Assistant from './views/Assistant';
+import Announcements from './views/Announcements';
+import TeacherRequests from './views/TeacherRequests';
+import TeacherQuestions from './views/TeacherQuestions';
+import StaffChat from './views/StaffChat';
+import ClassAdmin from './views/ClassAdmin';
+
+interface Membership { class_id: string; role: Role; classes: { id: string; name: string; school_id: string; school_year: string } }
+type Tab = { id: string; label: string; icon: IconName };
+
+export default function App() {
+  const [session, setSession] = useState<Session | null>(null);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => { setSession(data.session); setReady(true); });
+    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  if (!ready) return null;
+  if (!session) return <Login />;
+  return <Home session={session} />;
+}
+
+function Home({ session }: { session: Session }) {
+  const userId = session.user.id;
+  const [members, setMembers] = useState<Membership[] | null>(null);
+  const [classId, setClassId] = useState<string | null>(() => localStorage.getItem('classId'));
+  const [children, setChildren] = useState<Child[]>([]);
+  const [names, setNames] = useState<Map<string, string>>(new Map());
+  const [tab, setTab] = useState<string>('');
+  const [version, setVersion] = useState(0);
+
+  useEffect(() => {
+    supabase.from('class_members').select('class_id, role, classes(id, name, school_id, school_year)')
+      .eq('user_id', userId)
+      .then(({ data }) => setMembers((data ?? []) as unknown as Membership[]));
+  }, [userId, version]);
+
+  const classes = useMemo(() => {
+    const m = new Map<string, Membership['classes']>();
+    (members ?? []).forEach((x) => m.set(x.class_id, x.classes));
+    return [...m.values()];
+  }, [members]);
+
+  const current = classes.find((c) => c.id === classId) ?? classes[0];
+
+  useEffect(() => {
+    if (!current) return;
+    localStorage.setItem('classId', current.id);
+    (async () => {
+      const [{ data: g }, { data: kids }, { data: mem }] = await Promise.all([
+        supabase.from('guardians').select('child_id').eq('user_id', userId),
+        supabase.from('children').select('*').eq('class_id', current.id).order('first_name'),
+        supabase.from('class_members').select('user_id, profiles(full_name, email)').eq('class_id', current.id),
+      ]);
+      const mine = new Set((g ?? []).map((x) => x.child_id));
+      setChildren(((kids ?? []) as Child[]).filter((k) => mine.has(k.id)));
+      const n = new Map<string, string>();
+      (mem ?? []).forEach((m: any) => n.set(m.user_id, m.profiles?.full_name || m.profiles?.email || 'Genitore'));
+      ((kids ?? []) as Child[]).forEach((k) => n.set('child:' + k.id, (k.first_name + ' ' + k.last_initial).trim()));
+      setNames(n);
+    })();
+  }, [current?.id, userId, version]);
+
+  const roles = useMemo(
+    () => new Set((members ?? []).filter((m) => m.class_id === current?.id).map((m) => m.role)),
+    [members, current?.id],
+  );
+
+  const tabs: Tab[] = useMemo(() => {
+    const t: Tab[] = [];
+    const staff = roles.has('teacher') || roles.has('admin');
+    if (staff) t.push({ id: 'manage', label: 'Richieste', icon: 'list' });
+    else t.push({ id: 'requests', label: 'Richieste', icon: 'check' });
+    t.push({ id: 'calendar', label: 'Calendario', icon: 'calendar' });
+    if (roles.has('teacher')) t.push({ id: 'questions', label: 'Domande', icon: 'help' });
+    if (roles.has('parent') && !staff) t.push({ id: 'assistant', label: 'Assistente', icon: 'chat' });
+    if (roles.has('teacher') || roles.has('rep')) t.push({ id: 'staff', label: roles.has('rep') ? 'Maestre' : 'Rappresentante', icon: 'chat' });
+    t.push({ id: 'news', label: 'Avvisi', icon: 'bell' });
+    if (staff) t.push({ id: 'class', label: 'Classe', icon: 'users' });
+    return t;
+  }, [roles]);
+
+  useEffect(() => { if (tabs.length && !tabs.find((x) => x.id === tab)) setTab(tabs[0].id); }, [tabs, tab]);
+
+  const refreshClass = useCallback(() => setVersion((v) => v + 1), []);
+
+  if (members === null) return null;
+
+  if (!current) {
+    return (
+      <div className="app"><div className="main" style={{ paddingTop: 40 }}>
+        <div className="card">
+          <h2>Non sei ancora in una classe</h2>
+          <p>Chiedi alla maestra o alla segreteria di invitarti con l'indirizzo <b>{session.user.email}</b>. Poi ricarica questa pagina.</p>
+          <div className="row">
+            <button className="btn" onClick={refreshClass}>Ricarica</button>
+            <button className="btn link" onClick={() => supabase.auth.signOut()}>Esci</button>
+          </div>
+        </div>
+      </div></div>
+    );
+  }
+
+  const ctx: Ctx = {
+    userId, email: session.user.email ?? '', classId: current.id, className: current.name, schoolId: current.school_id,
+    roles, myChildren: children, names, refreshClass,
+  };
+  const who = roles.has('teacher') ? 'Maestra' : roles.has('admin') ? 'Segreteria' : roles.has('rep') ? 'Rappresentante' : 'Genitore';
+  const title = tabs.find((x) => x.id === tab)?.label ?? '';
+
+  return (
+    <div className="app">
+      <header className="top">
+        <div>
+          <div className="sub">{current.name} · {who}{children.length ? ' di ' + children.map((c) => c.first_name).join(', ') : ''}</div>
+          <h1>{title}</h1>
+        </div>
+        <div className="row">
+          {classes.length > 1 && (
+            <select className="input" aria-label="Classe" value={current.id} onChange={(e) => setClassId(e.target.value)} style={{ width: 'auto' }}>
+              {classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          )}
+          <button className="btn link" onClick={() => supabase.auth.signOut()}>Esci</button>
+        </div>
+      </header>
+      <main className="main">
+        {tab === 'requests' && <ParentRequests ctx={ctx} />}
+        {tab === 'manage' && <TeacherRequests ctx={ctx} />}
+        {tab === 'calendar' && <Calendar ctx={ctx} />}
+        {tab === 'assistant' && <Assistant ctx={ctx} />}
+        {tab === 'questions' && <TeacherQuestions ctx={ctx} />}
+        {tab === 'staff' && <StaffChat ctx={ctx} />}
+        {tab === 'news' && <Announcements ctx={ctx} />}
+        {tab === 'class' && <ClassAdmin ctx={ctx} />}
+      </main>
+      <nav className="tabs" aria-label="Sezioni">
+        <div className="inner">
+          {tabs.map((t) => (
+            <button key={t.id} aria-current={t.id === tab ? 'page' : undefined} onClick={() => setTab(t.id)}>
+              <Icon name={t.icon} />{t.label}
+            </button>
+          ))}
+        </div>
+      </nav>
+    </div>
+  );
+}
