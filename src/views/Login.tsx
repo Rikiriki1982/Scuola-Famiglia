@@ -51,16 +51,20 @@ export default function Login() {
   };
 
   return (
-    <div className="app">
-      <div className="main" style={{ paddingTop: 40 }}>
-        <div className="brand"><img src="/icon-192.png" alt="" width={56} height={56} /><div><h1>Comunicazioni di classe</h1><p className="sub">Richieste, calendario e avvisi della classe, senza gruppi WhatsApp.</p></div></div>
+    <div className="login">
+      <div className="login-sky">
+        <div className="login-logo"><img src="/img/logo-classe.webp" alt="Classe" width={170} height={141} /><div>SCUOLA E FAMIGLIE</div></div>
+      </div>
+      <div className="login-sheet">
+      <div className="main">
+        {mode === 'login' && <div className="welcome"><h1>Bentornati!</h1><p className="sub" style={{ margin: '2px 0 0', fontSize: 15 }}>Accedi per restare in contatto con la scuola.</p></div>}
 
         {mode === 'login' && (
           <form className="card" onSubmit={login}>
             <label className="field">Email<input className="input" type="email" required autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
             <label className="field">Password<input className="input" type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} /></label>
             {error && <div className="error">{error}</div>}
-            <button className="btn primary big" disabled={busy}>{busy ? 'Accesso…' : 'Entra'}</button>
+            <button className="btn primary big" disabled={busy}>{busy ? 'Accesso…' : 'Entra ➜'}</button>
             <button type="button" className="btn link" style={{ alignSelf: 'center' }} onClick={() => go('email')}>Primo accesso o password dimenticata?</button>
           </form>
         )}
@@ -90,6 +94,7 @@ export default function Login() {
 
         <InstallHint />
         <button type="button" className="btn link" style={{ alignSelf: 'center' }} onClick={() => setPrivacy(true)}>Informativa privacy</button>
+      </div>
       </div>
       {privacy && <Privacy onClose={() => setPrivacy(false)} />}
     </div>

@@ -20,35 +20,45 @@ export default function TeacherRequests({ ctx }: { ctx: Ctx }) {
   }, [ctx.classId]);
 
   if (mode === 'compose') return <Compose ctx={ctx} onManual={() => setMode('new')} onDone={(to) => { setMode('list'); setSent(to ? 'Inviato a ' + to + '.' : ''); reload(); }} />;
-  if (mode === 'new') return <NewRequest ctx={ctx} onDone={() => { setMode('list'); reload(); }} />;
+  if (mode.startsWith('new')) return <NewRequest ctx={ctx} initialKind={(mode.split(':')[1] || 'presenza') as RequestKind} onDone={() => { setMode('list'); reload(); }} />;
   const detail = requests.find((r) => r.id === mode);
   if (detail) return <Detail r={detail} responses={responses} kids={children} ctx={ctx} onBack={() => setMode('list')} onChange={reload} />;
 
   return (
     <>
+      <div className="banner maestra"><div className="banner-text">Oggi è un bel giorno<br />per comunicare ✦</div></div>
       <button className="hero" onClick={() => { setSent(''); setMode('compose'); }}>
         <span className="hero-icon" aria-hidden="true">✏️</span>
-        <span><span className="hero-title">Cosa vuoi comunicare?</span><span className="hero-sub">Scrivi, incolla o allega un PDF: ci penso io a mandarlo alle persone giuste.</span></span>
+        <span><span className="hero-title">Cosa vuoi comunicare?</span><span className="hero-sub">Scrivi, incolla o allega un PDF</span></span>
+        <span className="chev" aria-hidden="true">›</span>
       </button>
+      <div className="quick">
+        {QUICK.map((q) => (
+          <button key={q.kind} onClick={() => { setSent(''); setMode('new:' + q.kind); }}>
+            <span className={'qi k-' + q.kind} aria-hidden="true">{ROUTE_INFO[q.kind].emoji}</span>{q.label}
+          </button>
+        ))}
+      </div>
       {sent && <div className="notice">✓ {sent}</div>}
-      {requests.length > 0 && <div className="section-label">Inviate</div>}
-      {requests.length === 0 && <p className="sub">Ancora nessuna comunicazione. Premi il pulsante qui sopra per iniziare.</p>}
+      <div className="section-label">Richieste inviate</div>
+      {requests.length === 0 && <p className="sub">Ancora nessuna comunicazione. Premi il pulsante verde per iniziare.</p>}
       {requests.map((r) => {
         const answered = new Set(responses.filter((x) => x.request_id === r.id).map((x) => x.child_id)).size;
         const pct = children.length ? Math.round((answered / children.length) * 100) : 0;
+        const live = r.status !== 'draft' && r.status !== 'cancelled';
         return (
           <button key={r.id} className="card" style={{ textAlign: 'left' }} onClick={() => setMode(r.id)}>
-            <div className="between" style={{ width: '100%' }}>
-              <span className={'tag k-' + r.kind + (r.status === 'draft' ? ' grey' : '')}>{ROUTE_INFO[r.kind].emoji} {KIND_LABEL[r.kind]}</span>
-              <span className="sub">{statusText(r)}</span>
+            <div className="req-row">
+              <span className={'req-ico k-' + r.kind} aria-hidden="true">{ROUTE_INFO[r.kind].emoji}</span>
+              <span className="grow" style={{ minWidth: 0 }}>
+                <span style={{ display: 'block', fontWeight: 800, fontSize: 16 }} className={r.status === 'cancelled' ? 'cancelled' : ''}>{r.title}</span>
+                <span className="sub">{KIND_LABEL[r.kind]} · {statusText(r)}</span>
+              </span>
+              {live
+                ? <span className={'chip ' + (answered >= children.length && children.length ? 'ok' : 'wait')}>✓ {answered} su {children.length}</span>
+                : <span className="chip">{r.status === 'draft' ? 'Bozza' : 'Annullata'}</span>}
             </div>
-            <div style={{ fontWeight: 600, fontSize: 16 }}>{r.title}</div>
-            {r.status !== 'draft' && (
-              <>
-                <div className="bar" style={{ width: '100%' }}><div style={{ width: pct + '%' }} /></div>
-                <div className="sub">{answered} risposte su {children.length} bambini</div>
-              </>
-            )}
+            {live && <div className="bar" style={{ width: '100%' }}><div style={{ width: pct + '%' }} /></div>}
           </button>
         );
       })}
@@ -57,6 +67,10 @@ export default function TeacherRequests({ ctx }: { ctx: Ctx }) {
   );
 }
 
+const QUICK: { kind: RequestKind; label: string }[] = [
+  { kind: 'avviso', label: 'Avviso' }, { kind: 'gita', label: 'Gita' }, { kind: 'presenza', label: 'Presenze' }, { kind: 'sondaggio', label: 'Sondaggio' },
+];
+
 function statusText(r: Req) {
   if (r.status === 'draft') return 'Bozza';
   if (r.status === 'cancelled') return 'Annullata';
@@ -64,15 +78,15 @@ function statusText(r: Req) {
   return r.deadline ? 'entro ' + dateTime(r.deadline) : 'Aperta';
 }
 
-function NewRequest({ ctx, onDone }: { ctx: Ctx; onDone: () => void }) {
-  const [kind, setKind] = useState<RequestKind>('presenza');
+function NewRequest({ ctx, onDone, initialKind = 'presenza' }: { ctx: Ctx; onDone: () => void; initialKind?: RequestKind }) {
+  const [kind, setKind] = useState<RequestKind>(initialKind);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [eventDate, setEventDate] = useState('');
   const [eventTime, setEventTime] = useState('');
   const [deadline, setDeadline] = useState('');
   const [both, setBoth] = useState(false);
-  const [options, setOptions] = useState<string[]>(DEFAULT_OPTIONS.presenza);
+  const [options, setOptions] = useState<string[]>(DEFAULT_OPTIONS[initialKind]);
   const [error, setError] = useState('');
 
   const changeKind = (k: RequestKind) => { setKind(k); setOptions(DEFAULT_OPTIONS[k]); };

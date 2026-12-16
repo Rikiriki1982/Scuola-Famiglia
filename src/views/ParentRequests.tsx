@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
-import type { Ctx, Req, Resp } from '../lib/types';
+import type { CalEvent, Ctx, Req, Resp } from '../lib/types';
 import { KIND_LABEL } from '../lib/types';
-import { dateTime, isOpen, longDay } from '../lib/format';
+import { dateTime, isOpen, longDay, dayNum } from '../lib/format';
 import { AttachmentLink } from '../Attachment';
 import { ROUTE_INFO } from '../lib/classify';
 
@@ -36,6 +36,7 @@ export default function ParentRequests({ ctx }: { ctx: Ctx }) {
   const { requests, responses, loading, reload } = useRequests(ctx.classId, false);
   const open = requests.filter((r) => isOpen(r));
   const past = requests.filter((r) => !isOpen(r));
+  const todo = open.filter((r) => ctx.myChildren.some((c) => !responses.some((x) => x.request_id === r.id && x.child_id === c.id && x.user_id === ctx.userId))).length;
 
   if (loading) return <p className="sub">Caricamento…</p>;
   if (!ctx.myChildren.length) {
@@ -44,9 +45,10 @@ export default function ParentRequests({ ctx }: { ctx: Ctx }) {
 
   return (
     <>
-      <div className="section-label">Da completare</div>
+      <div className="section-label">Da fare{todo > 0 && <span className="count-badge">{todo} ★</span>}</div>
       {open.length === 0 && <p className="sub">Nessuna richiesta aperta. Tutto fatto!</p>}
       {open.map((r) => <RequestCard key={r.id} r={r} responses={responses} ctx={ctx} onChange={reload} />)}
+      <Upcoming ctx={ctx} />
       {past.length > 0 && <div className="section-label">Chiuse</div>}
       {past.map((r) => <RequestCard key={r.id} r={r} responses={responses} ctx={ctx} onChange={reload} />)}
     </>
@@ -72,11 +74,17 @@ function RequestCard({ r, responses, ctx, onChange }: { r: Req; responses: Resp[
   }));
 
   return (
-    <section className="card">
+    <section className={'card' + (openNow ? ' todo' : '')}>
+      {openNow && (
+        <div className={'todo-art' + (r.kind === 'gita' ? '' : ' night')}>
+          {r.deadline && <span className="deadline">Scadenza: {dateTime(r.deadline)}</span>}
+        </div>
+      )}
+      <div className={openNow ? 'todo-body' : ''} style={openNow ? undefined : { display: 'contents' }}>
       <div className="between">
         <span className={'tag k-' + r.kind}>{ROUTE_INFO[r.kind].emoji} {KIND_LABEL[r.kind]}</span>
         <span className="sub">
-          {r.status === 'cancelled' ? 'Annullata' : openNow ? (r.deadline ? 'entro ' + dateTime(r.deadline) : 'aperta') : 'Chiusa'}
+          {r.status === 'cancelled' ? 'Annullata' : openNow ? (r.deadline ? '' : 'aperta') : 'Chiusa'}
         </span>
       </div>
       <h2 className={r.status === 'cancelled' ? 'cancelled' : ''}>{r.title}</h2>
@@ -99,8 +107,8 @@ function RequestCard({ r, responses, ctx, onChange }: { r: Req; responses: Resp[
             ) : (
               <div className="row wrap">
                 {r.request_options.map((o) => (
-                  <button key={o.id} className={'btn grow' + (myResp?.option_id === o.id ? ' selected' : '')}
-                    disabled={!openNow} onClick={() => answer(child.id, o.id)}>{o.label}</button>
+                  <button key={o.id} className={'btn grow answer' + (/^non\b|^no\b/i.test(o.label) ? ' no' : ' yes') + (myResp?.option_id === o.id ? ' selected' : myResp ? ' dim' : '')}
+                    disabled={!openNow} onClick={() => answer(child.id, o.id)}>{myResp?.option_id === o.id ? '✓ ' : ''}{o.label}</button>
                 ))}
               </div>
             )}
@@ -133,7 +141,32 @@ function RequestCard({ r, responses, ctx, onChange }: { r: Req; responses: Resp[
             </details>
           </>
         )}
+      {openNow && <div className="sub" style={{ textAlign: 'center' }}>Puoi cambiare la risposta fino alla scadenza.</div>}
+      </div>
     </section>
+  );
+}
+
+function Upcoming({ ctx }: { ctx: Ctx }) {
+  const [events, setEvents] = useState<CalEvent[]>([]);
+  useEffect(() => {
+    const today = new Date().toISOString().slice(0, 10);
+    supabase.from('events').select('*').eq('school_id', ctx.schoolId)
+      .or(`class_id.eq.${ctx.classId},class_id.is.null`).gte('starts_on', today).eq('cancelled', false).order('starts_on').limit(3)
+      .then(({ data }) => setEvents((data ?? []) as CalEvent[]));
+  }, [ctx.classId, ctx.schoolId]);
+  if (!events.length) return null;
+  const wd = (iso: string) => new Intl.DateTimeFormat('it-IT', { weekday: 'short' }).format(new Date(iso + 'T12:00:00')).replace('.', '');
+  return (
+    <>
+      <div className="section-label">Prossimi giorni</div>
+      {events.map((e) => (
+        <div key={e.id} className="card" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: '10px 14px' }}>
+          <div className="date-box"><div className="m">{wd(e.starts_on)}</div><div className="d">{dayNum(e.starts_on)}</div></div>
+          <div className="grow"><b>{e.title}</b>{e.event_time && <div className="sub">ore {e.event_time}</div>}</div>
+        </div>
+      ))}
+    </>
   );
 }
 

@@ -114,7 +114,7 @@ function Home({ session }: { session: Session }) {
     t.push({ id: 'calendar', label: 'Calendario', icon: 'calendar' });
     if (roles.has('teacher')) t.push({ id: 'questions', label: 'Assistente', icon: 'help' });
     if (roles.has('parent') && !staff) t.push({ id: 'assistant', label: 'Assistente', icon: 'chat' });
-    if (roles.has('teacher') || roles.has('rep')) t.push({ id: 'staff', label: roles.has('rep') ? 'Maestre' : 'Rappresentante', icon: 'chat' });
+    if (roles.has('teacher') || roles.has('rep')) t.push({ id: 'staff', label: roles.has('rep') ? 'Maestre' : 'Messaggi', icon: 'chat' });
     t.push({ id: 'news', label: 'Avvisi', icon: 'bell' });
     if (staff) t.push({ id: 'class', label: roles.has('admin') ? 'Gestione' : 'Classe', icon: 'users' });
     return t;
@@ -147,13 +147,21 @@ function Home({ session }: { session: Session }) {
   };
   const who = roles.has('teacher') ? 'Maestra' : roles.has('admin') ? 'Supervisore' : roles.has('rep') ? 'Rappresentante' : 'Genitore';
   const title = tabs.find((x) => x.id === tab)?.label ?? '';
+  const staffRole = roles.has('teacher') || roles.has('admin');
+  const fullName = (names.get(userId) ?? '').includes('@') ? '' : (names.get(userId) ?? '');
+  const first = fullName.split(' ')[0] ?? '';
+  const initials = (fullName ? fullName.split(' ').slice(0, 2).map((w) => w[0]).join('') : (session.user.email ?? '?')[0]).toUpperCase();
+  const isHome = tab === 'manage' || tab === 'requests';
 
   return (
     <div className="app">
       <header className="top">
-        <div>
-          <div className="sub">{current.name} · {who}{children.length ? ' di ' + children.map((c) => c.first_name).join(', ') : ''}</div>
-          <h1>{title}</h1>
+        <div className="row" style={{ gap: 12, minWidth: 0 }}>
+          <div className={'avatar' + (staffRole ? '' : ' parent')} aria-hidden="true">{initials}</div>
+          <div style={{ minWidth: 0 }}>
+            <div className="hello">Ciao{first ? ', ' + first : ''}!</div>
+            <div className="sub"><span className="online" />{current.name} · {who}{children.length ? ' di ' + children.map((c) => c.first_name).join(', ') : ''}</div>
+          </div>
         </div>
         <div className="row">
           {classes.length > 1 && (
@@ -167,6 +175,7 @@ function Home({ session }: { session: Session }) {
       </header>
       <main className="main">
         <InstallHint />
+        {!isHome && <h1 className="page-title">{title}</h1>}
         {tab === 'requests' && <ParentRequests ctx={ctx} />}
         {tab === 'manage' && <TeacherRequests ctx={ctx} />}
         {tab === 'calendar' && <Calendar ctx={ctx} />}
