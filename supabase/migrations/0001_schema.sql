@@ -1,7 +1,7 @@
 -- Schema dell'app comunicazioni scuola-famiglia
 -- Ruoli: maestra (teacher), rappresentante (rep), genitore (parent), amministratore (admin)
 
-create extension if not exists pg_cron;
+create extension if not exists pg_cron with schema pg_catalog;
 
 create type public.member_role as enum ('teacher', 'rep', 'parent', 'admin');
 create type public.request_kind as enum ('presenza', 'gita', 'sondaggio', 'info', 'avviso', 'personalizzato');
