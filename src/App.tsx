@@ -15,6 +15,7 @@ import ClassAdmin from './views/ClassAdmin';
 import Supervisor from './views/Supervisor';
 import Guide from './views/Guide';
 import Privacy from './views/Privacy';
+import Teach from './views/Teach';
 
 interface Membership { class_id: string; role: Role; classes: { id: string; name: string; school_id: string; school_year: string } }
 type Tab = { id: string; label: string; icon: IconName };
@@ -88,7 +89,7 @@ function Home({ session }: { session: Session }) {
     if (staff) t.push({ id: 'manage', label: 'Comunica', icon: 'send' });
     else t.push({ id: 'requests', label: 'Richieste', icon: 'check' });
     t.push({ id: 'calendar', label: 'Calendario', icon: 'calendar' });
-    if (roles.has('teacher')) t.push({ id: 'questions', label: 'Domande', icon: 'help' });
+    if (roles.has('teacher')) t.push({ id: 'questions', label: 'Assistente', icon: 'help' });
     if (roles.has('parent') && !staff) t.push({ id: 'assistant', label: 'Assistente', icon: 'chat' });
     if (roles.has('teacher') || roles.has('rep')) t.push({ id: 'staff', label: roles.has('rep') ? 'Maestre' : 'Rappresentante', icon: 'chat' });
     t.push({ id: 'news', label: 'Avvisi', icon: 'bell' });
@@ -146,7 +147,7 @@ function Home({ session }: { session: Session }) {
         {tab === 'manage' && <TeacherRequests ctx={ctx} />}
         {tab === 'calendar' && <Calendar ctx={ctx} />}
         {tab === 'assistant' && <Assistant ctx={ctx} />}
-        {tab === 'questions' && <TeacherQuestions ctx={ctx} />}
+        {tab === 'questions' && <StaffAssistant ctx={ctx} />}
         {tab === 'staff' && <StaffChat ctx={ctx} />}
         {tab === 'news' && <Announcements ctx={ctx} />}
         {tab === 'class' && roles.has('admin') && <><div className="section-label">Supervisione</div><Supervisor ctx={ctx} /></>}
@@ -164,5 +165,18 @@ function Home({ session }: { session: Session }) {
         </div>
       </nav>
     </div>
+  );
+}
+
+function StaffAssistant({ ctx }: { ctx: Ctx }) {
+  const [view, setView] = useState<'teach' | 'questions'>('teach');
+  return (
+    <>
+      <div className="row">
+        <button className={'btn grow' + (view === 'teach' ? ' selected' : '')} onClick={() => setView('teach')}>Cosa sa</button>
+        <button className={'btn grow' + (view === 'questions' ? ' selected' : '')} onClick={() => setView('questions')}>Domande dei genitori</button>
+      </div>
+      {view === 'teach' ? <Teach ctx={ctx} /> : <TeacherQuestions ctx={ctx} />}
+    </>
   );
 }

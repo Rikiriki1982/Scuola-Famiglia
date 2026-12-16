@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import type { Ctx, Question } from '../lib/types';
+import { api } from '../lib/api';
 
-// Versione base dell'assistente: cerca tra le risposte frequenti salvate dalle maestre.
-// Nel passo 4 questa ricerca verrà sostituita dal modello AI (Cloudflare Workers AI).
+// L'assistente chiede la risposta al modello IA (Cloudflare Workers AI, /api/ask) usando solo le schede della classe.
+// Se il servizio non risponde, ripiega sulla ricerca semplice tra le risposte frequenti.
 const STOP = new Set(['della', 'delle', 'dello', 'degli', 'alla', 'alle', 'allo', 'agli', 'nella', 'nelle', 'sono', 'come', 'quando', 'dove', 'cosa', 'anche', 'questo', 'questa', 'quale', 'quali', 'perché', 'posso', 'può', 'deve', 'devo', 'serve', 'bisogna', 'mio', 'mia', 'figlio', 'figlia', 'bambino', 'bambina']);
 const words = (s: string) => new Set(s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').split(/[^a-z0-9]+/).filter((w) => w.length > 3 && !STOP.has(w)));
 
@@ -42,13 +43,20 @@ export default function Assistant({ ctx }: { ctx: Ctx }) {
     e.preventDefault();
     if (!text.trim()) return;
     setBusy(true);
-    const match = personal ? null : bestFaq(text, faqs);
+    let answer: string | null = null; let source: string | null = null; let reason: string | null = null;
+    if (personal) reason = 'Riguarda il singolo bambino';
+    else {
+      try {
+        const r = await api<{ risposta?: string; fonte?: string; non_so?: boolean; motivo?: string }>('/api/ask', { classId: ctx.classId, question: text.trim() });
+        if (r.risposta) { answer = r.risposta; source = r.fonte ?? null; } else reason = r.motivo ?? 'Nessuna risposta trovata nelle informazioni della classe';
+      } catch {
+        const match = bestFaq(text, faqs);
+        if (match) { answer = match.answer; source = 'Risposta frequente della maestra'; } else reason = 'Assistente non disponibile in questo momento';
+      }
+    }
     await supabase.from('questions').insert({
       class_id: ctx.classId, asked_by: ctx.userId, body: text.trim(),
-      status: match ? 'answered_by_ai' : 'escalated',
-      ai_answer: match?.answer ?? null,
-      ai_source: match ? 'Risposta frequente della maestra' : null,
-      escalation_reason: personal ? 'Riguarda il singolo bambino' : match ? null : 'Nessuna risposta trovata nelle informazioni della classe',
+      status: answer ? 'answered_by_ai' : 'escalated', ai_answer: answer, ai_source: source, escalation_reason: answer ? null : reason,
     });
     setText(''); setPersonal(false); setBusy(false);
     load();
@@ -91,7 +99,7 @@ export default function Assistant({ ctx }: { ctx: Ctx }) {
           <textarea className="input" rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder="Es. a che ora parte il pullman per la gita?" />
         </label>
         <label className="row sub"><input type="checkbox" checked={personal} onChange={(e) => setPersonal(e.target.checked)} /> Riguarda solo mio figlio (salute, comportamento): mandala direttamente alla maestra</label>
-        <button className="btn primary" disabled={busy || !text.trim()}>Chiedi</button>
+        <button className="btn primary" disabled={busy || !text.trim()}>{busy ? 'Cerco la risposta…' : 'Chiedi'}</button>
       </form>
     </>
   );

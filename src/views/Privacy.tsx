@@ -24,6 +24,8 @@ export default function Privacy({ school, onClose }: { school?: string; onClose:
           </ul>
           <h3>Dove sono i dati</h3>
           <p>Nell'Unione Europea (Francoforte), presso Supabase, che agisce come responsabile del trattamento. L'app è distribuita tramite Cloudflare, che non conserva i dati delle comunicazioni. Gli allegati PDF sono privati e si aprono solo con un link temporaneo per chi fa parte della classe.</p>
+          <h3>Assistente automatico</h3>
+          <p>Le risposte automatiche sono generate da un modello di intelligenza artificiale aperto (Qwen3) eseguito da Cloudflare Workers AI, che non usa i dati per addestrare i modelli. Al modello vengono inviati solo la domanda e le informazioni generali della classe scritte dalle maestre; mai nomi dei bambini, risposte private o dati sanitari. L'assistente non prende decisioni: se non è sicuro, passa la domanda alla maestra. Non scrivere nella domanda dati sanitari o personali: per quelli spunta "Riguarda solo mio figlio" e la domanda va direttamente alla maestra.</p>
           <h3>Per quanto tempo</h3>
           <p>Fino alla fine dell'anno scolastico; poi la scuola cancella i dati della classe. L'account si cancella su richiesta.</p>
           <h3>Strumenti tecnici</h3>

@@ -1,8 +1,7 @@
 {
+  // Configurazione di Cloudflare Pages: sito statico in ./dist + funzioni in ./functions
   "name": "scuola-famiglia",
+  "pages_build_output_dir": "./dist",
   "compatibility_date": "2026-12-01",
-  "assets": {
-    "directory": "./dist",
-    "not_found_handling": "single-page-application"
-  }
+  "ai": { "binding": "AI" }
 }

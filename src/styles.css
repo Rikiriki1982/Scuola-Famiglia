@@ -125,3 +125,8 @@ ol.steps li { display: flex; gap: 12px; align-items: flex-start; }
 .person { border-top: 1px solid var(--line); padding-top: 8px; display: flex; flex-direction: column; gap: 2px; }
 .person:first-of-type { border-top: 0; }
 .card { box-shadow: 0 1px 2px rgba(28,36,48,.04); }
+
+.conflict { border-radius: 12px; padding: 10px 12px; background: var(--warn-soft); color: var(--warn); }
+.conflict.new { background: var(--accent-soft); color: var(--accent-ink); }
+.conflict .sub { color: inherit; font-weight: 700; text-transform: uppercase; font-size: 11px; letter-spacing: .05em; }
+.clamp { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
