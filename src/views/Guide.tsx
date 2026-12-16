@@ -15,7 +15,7 @@ const GUIDES: Record<Role, { title: string; intro: string; steps: Step[] }> = {
       ['✏️', 'Premi "Cosa vuoi comunicare?"', 'Scrivi o incolla il messaggio, e se vuoi allega un PDF. Premi Avanti.'],
       ['🧭', 'Controlla la proposta', "L'app capisce il tipo di messaggio e a chi mandarlo: gita, presenza, sondaggio, avviso, informazioni private oppure il rappresentante. Se non è giusto, tocca un'altra scelta."],
       ['📨', 'Invia', 'Le famiglie lo vedono subito. Alla scadenza la richiesta si chiude da sola e vedi chi non ha risposto.'],
-      ['🔒', 'Informazioni private', 'Allergie, salute e dati personali vanno come "Raccolta informazioni privata": le risposte le vedi solo tu.'],
+      ['🔒', 'Informazioni private', 'Allergie, salute e dati personali vanno come "Raccolta informazioni privata": le risposte le vedi solo tu. Non allegare PDF con dati personali o sanitari: un allegato lo leggono tutte le famiglie.'],
       ['💬', 'Rappresentante', 'Per cose da organizzare tra genitori (regali, collette) scrivi al rappresentante: lui gira l\'avviso alla classe.'],
       ['❓', 'Domande dei genitori', "L'assistente risponde da solo quando può. Le domande che non sa gestire arrivano a te nella scheda Domande."],
       ...COMMON,
