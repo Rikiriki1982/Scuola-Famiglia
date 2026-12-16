@@ -2,7 +2,8 @@
 // quindi valgono le stesse regole di accesso dell'app.
 export const SUPABASE_URL = 'https://satuqgqtdwdnncfqzagg.supabase.co';
 export const SUPABASE_KEY = 'sb_publishable_gt2r_K3W9VVKh8L3Y8eIfQ_CXckwt9M';
-export const MODEL = '@cf/qwen/qwen3-30b-a3b-fp8';
+// Mistral Small 3.1 (Mistral AI, UE), eseguito da Cloudflare. Il modello Qwen3 previsto è stato ritirato il 20/11/2026.
+export const MODEL = '@cf/mistralai/mistral-small-3.1-24b-instruct';
 
 export interface Env { AI: { run: (model: string, input: unknown) => Promise<any> } }
 
@@ -55,7 +56,7 @@ export function parseJson(raw: unknown): any {
 
 export async function chat(env: Env, system: string, user: string, maxTokens = 400) {
   const out = await env.AI.run(MODEL, {
-    messages: [{ role: 'system', content: system }, { role: 'user', content: user + '\n/no_think' }],
+    messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
     max_tokens: maxTokens,
     temperature: 0.1,
   });

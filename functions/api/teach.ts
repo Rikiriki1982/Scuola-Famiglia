@@ -2,12 +2,12 @@ import { chat, isStaff, json, loadKnowledge, tokenOf, type Env } from '../_lib/c
 
 const SYSTEM = `Gestisci le informazioni che l'assistente di una classe usa per rispondere ai genitori.
 Ricevi le SCHEDE esistenti (id, titolo, testo) e una NUOVA INFORMAZIONE scritta in fretta dalla maestra.
-Decidi:
-- "nuova": l'argomento non c'è ancora. Crea un titolo breve (1-3 parole) e un testo chiaro e completo.
-- "aggiungi": l'argomento c'è già e la nuova informazione non contraddice nulla. Dai l'id e il testo della scheda con l'aggiunta integrata.
-- "conflitto": la nuova informazione contraddice qualcosa già scritto. Dai l'id, la frase vecchia ("prima"), la nuova ("ora") e il testo della scheda già corretto.
-Scrivi in italiano, frasi semplici, senza inventare nulla che la maestra non abbia scritto.
-Rispondi solo con JSON: {"azione": "nuova"|"aggiungi"|"conflitto", "id": "id o null", "titolo": "...", "testo": "...", "prima": "...", "ora": "..."}`;
+Scegli UNA azione:
+- "conflitto": la nuova informazione cambia o contraddice qualcosa già scritto (un orario, una data, un luogo, un prezzo, una regola diversi da quelli nelle schede). Anche se vale solo da una certa data in poi, è un conflitto. Dai l'id, la frase vecchia ("prima"), la nuova ("ora") e il testo completo della scheda già corretto, mantenendo l'eventuale data da cui vale.
+- "aggiungi": l'argomento c'è già e la nuova informazione aggiunge un dettaglio senza cambiare nulla. Dai l'id e il testo completo della scheda con l'aggiunta integrata.
+- "nuova": l'argomento non c'è ancora. Dai un titolo breve (1-3 parole) e un testo chiaro.
+Scrivi in italiano, frasi semplici, senza inventare nulla.
+Rispondi solo con un oggetto JSON con le chiavi: azione, id, titolo, testo, prima, ora.`;
 
 export const onRequestPost = async ({ request, env }: { request: Request; env: Env }) => {
   const token = tokenOf(request);
