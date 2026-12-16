@@ -9,7 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@fontsource/baloo-2": "^5.3.1",
+    "@fontsource/barlow-semi-condensed": "^5.3.1",
     "@fontsource/nunito": "^5.3.1",
     "@supabase/supabase-js": "^2.120.1",
     "pdfjs-dist": "^6.5.438",

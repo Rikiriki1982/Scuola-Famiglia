@@ -26,11 +26,10 @@ export default function TeacherRequests({ ctx }: { ctx: Ctx }) {
 
   return (
     <>
-      <div className="banner maestra"><div className="banner-text">Oggi è un bel giorno<br />per comunicare ✦</div></div>
       <button className="hero" onClick={() => { setSent(''); setMode('compose'); }}>
         <span className="hero-icon" aria-hidden="true">✏️</span>
         <span><span className="hero-title">Cosa vuoi comunicare?</span><span className="hero-sub">Scrivi, incolla o allega un PDF</span></span>
-        <span className="chev" aria-hidden="true">›</span>
+        <span className="chev" aria-hidden="true">→</span>
       </button>
       <div className="quick">
         {QUICK.map((q) => (

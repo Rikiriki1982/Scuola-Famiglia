@@ -159,8 +159,8 @@ function Home({ session }: { session: Session }) {
         <div className="row" style={{ gap: 12, minWidth: 0 }}>
           <div className={'avatar' + (staffRole ? '' : ' parent')} aria-hidden="true">{initials}</div>
           <div style={{ minWidth: 0 }}>
-            <div className="hello">Ciao{first ? ', ' + first : ''}!</div>
-            <div className="sub"><span className="online" />{current.name} · {who}{children.length ? ' di ' + children.map((c) => c.first_name).join(', ') : ''}</div>
+            <div className="hello">Ciao{first ? ', ' + first : ''}! <span className="star">★</span></div>
+            <div className="sub">{current.name} · {who}{children.length ? ' di ' + children.map((c) => c.first_name).join(', ') : ''}<span className="online" /></div>
           </div>
         </div>
         <div className="row">

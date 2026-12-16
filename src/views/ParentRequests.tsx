@@ -75,16 +75,13 @@ function RequestCard({ r, responses, ctx, onChange }: { r: Req; responses: Resp[
 
   return (
     <section className={'card' + (openNow ? ' todo' : '')}>
-      {openNow && (
-        <div className={'todo-art' + (r.kind === 'gita' ? '' : ' night')}>
-          {r.deadline && <span className="deadline">Scadenza: {dateTime(r.deadline)}</span>}
-        </div>
-      )}
-      <div className={openNow ? 'todo-body' : ''} style={openNow ? undefined : { display: 'contents' }}>
+      <div className={openNow ? 'todo-head' : ''} style={openNow ? undefined : { display: 'contents' }}>
+      {openNow && <div className={'todo-art' + (r.kind === 'gita' ? '' : ' other k-' + r.kind)} aria-hidden="true">{r.kind === 'gita' ? '' : ROUTE_INFO[r.kind].emoji}</div>}
+      <div style={openNow ? { display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 } : { display: 'contents' }}>
       <div className="between">
         <span className={'tag k-' + r.kind}>{ROUTE_INFO[r.kind].emoji} {KIND_LABEL[r.kind]}</span>
         <span className="sub">
-          {r.status === 'cancelled' ? 'Annullata' : openNow ? (r.deadline ? '' : 'aperta') : 'Chiusa'}
+          {r.status === 'cancelled' ? 'Annullata' : openNow ? '' : 'Chiusa'}
         </span>
       </div>
       <h2 className={r.status === 'cancelled' ? 'cancelled' : ''}>{r.title}</h2>
@@ -94,6 +91,9 @@ function RequestCard({ r, responses, ctx, onChange }: { r: Req; responses: Resp[
           {r.description}
         </div>
       )}
+      {openNow && r.deadline && <span className="deadline" style={{ alignSelf: 'flex-start' }}>Rispondi entro {dateTime(r.deadline)}</span>}
+      </div>
+      </div>
       <AttachmentLink path={r.attachment_path} name={r.attachment_name} />
 
       {ctx.myChildren.map((child) => {
@@ -142,7 +142,6 @@ function RequestCard({ r, responses, ctx, onChange }: { r: Req; responses: Resp[
           </>
         )}
       {openNow && <div className="sub" style={{ textAlign: 'center' }}>Puoi cambiare la risposta fino alla scadenza.</div>}
-      </div>
     </section>
   );
 }

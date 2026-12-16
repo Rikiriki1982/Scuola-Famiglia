@@ -52,12 +52,13 @@ export default function Login() {
 
   return (
     <div className="login">
-      <div className="login-sky">
-        <div className="login-logo"><img src="/img/logo-classe.webp" alt="Classe" width={170} height={141} /><div>SCUOLA E FAMIGLIE</div></div>
+      <div className="login-head">
+        <img src="/img/logo-carta.webp" alt="" width={150} height={116} />
+        <div className="wordmark">Classe</div>
+        <p>Scuola e famiglie, più vicini.</p>
       </div>
       <div className="login-sheet">
       <div className="main">
-        {mode === 'login' && <div className="welcome"><h1>Bentornati!</h1><p className="sub" style={{ margin: '2px 0 0', fontSize: 15 }}>Accedi per restare in contatto con la scuola.</p></div>}
 
         {mode === 'login' && (
           <form className="card" onSubmit={login}>
@@ -96,6 +97,7 @@ export default function Login() {
         <button type="button" className="btn link" style={{ alignSelf: 'center' }} onClick={() => setPrivacy(true)}>Informativa privacy</button>
       </div>
       </div>
+      <img className="login-kids" src="/img/bambini-carta.webp" alt="" width={770} height={610} />
       {privacy && <Privacy onClose={() => setPrivacy(false)} />}
     </div>
   );
