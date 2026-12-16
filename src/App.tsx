@@ -26,6 +26,14 @@ export default function App() {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
+    // Arrivo dal link della mail di primo accesso o password dimenticata: dopo l'accesso chiede la password
+    const params = new URLSearchParams(window.location.search);
+    if (params.has('imposta-password')) {
+      localStorage.setItem(NEEDS_PASSWORD, '1');
+      params.delete('imposta-password');
+      const q = params.toString();
+      window.history.replaceState(null, '', '/' + (q ? '?' + q : '') + window.location.hash);
+    }
     supabase.auth.getSession().then(({ data }) => { setSession(data.session); setReady(true); });
     const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
     return () => data.subscription.unsubscribe();

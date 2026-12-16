@@ -31,7 +31,7 @@ export default function Login() {
   const sendCode = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true); setError('');
-    const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: true } });
+    const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: true, emailRedirectTo: window.location.origin + '/?imposta-password=1' } });
     setBusy(false);
     if (error) setError(/invitat|403|not allowed|signups/i.test(error.message)
       ? 'Questo indirizzo non è stato invitato. Chiedi alla maestra o alla scuola di invitarti, poi riprova.'
@@ -78,8 +78,8 @@ export default function Login() {
 
         {mode === 'code' && (
           <form className="card" onSubmit={verify}>
-            <h2>Scrivi il codice</h2>
-            <p className="sub">L'abbiamo mandato a <b>{email}</b>. Non arriva? Guarda nella cartella spam e aspetta un paio di minuti.</p>
+            <h2>Controlla la posta</h2>
+            <p className="sub">Abbiamo scritto a <b>{email}</b>. Se nella mail c'è un <b>codice</b>, scrivilo qui. Se c'è un <b>link</b>, aprilo: ti porta a scegliere la password. Non arriva? Guarda nella cartella spam e aspetta un paio di minuti.</p>
             <input className="input code" inputMode="numeric" autoComplete="one-time-code" aria-label="Codice" required
               value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 8))} placeholder="123456" />
             {error && <div className="error">{error}</div>}
