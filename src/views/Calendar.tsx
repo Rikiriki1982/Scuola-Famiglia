@@ -8,6 +8,10 @@ import Meetings from './Meetings';
 
 export default function Calendar({ ctx }: { ctx: Ctx }) {
   const [events, setEvents] = useState<CalEvent[]>([]);
+  const [focus] = useState(() => { const f = sessionStorage.getItem('focusEvent'); sessionStorage.removeItem('focusEvent'); return f; });
+  useEffect(() => {
+    if (focus && events.some((e) => e.id === focus)) document.getElementById('ev-' + focus)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }, [focus, events]);
   const [status, setStatus] = useState<Map<string, string>>(new Map());
   const [showPast, setShowPast] = useState(false);
   const [offline, setOffline] = useState(0);
@@ -62,7 +66,7 @@ export default function Calendar({ ctx }: { ctx: Ctx }) {
       {events.map((e) => {
         const st = e.request_id ? status.get(e.request_id) : undefined;
         return (
-          <div key={e.id} className="card" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 }}>
+          <div key={e.id} id={'ev-' + e.id} className={'card' + (focus === e.id ? ' focus-card' : '')} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 }}>
             <div className="date-box"><div className="m">{monthShort(e.starts_on)}</div><div className="d">{dayNum(e.starts_on)}</div></div>
             <div className="grow" style={{ minWidth: 0 }}>
               <div className={e.cancelled ? 'cancelled' : ''} style={{ fontWeight: 600 }}>{e.title}</div>

@@ -505,3 +505,5 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
   .wide-admin .sup-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: 16px; }
   .wide-admin .bottom-nav { justify-content: center; gap: 24px; }
 }
+.focus-card { outline: 3px solid var(--coral, #F2705E); outline-offset: 2px; }
+button.card.req-card { text-align: left; width: 100%; font: inherit; color: inherit; cursor: pointer; }

@@ -170,13 +170,14 @@ function Upcoming({ ctx }: { ctx: Ctx }) {
     <>
       <div className="sec-head"><h3>Prossimi giorni</h3></div>
       {events.map((e, i) => (
-        <div key={e.id} className="card">
+        <button key={e.id} className="card req-card" aria-label={`Apri ${e.title} nel calendario`}
+          onClick={() => { sessionStorage.setItem('focusEvent', e.id); window.dispatchEvent(new CustomEvent('goto', { detail: 'calendar' })); }}>
           <div className="day-row">
             <div className={'date-box c' + (i % 3)}><small>{wd(e.starts_on).toUpperCase()}</small><b>{dayNum(e.starts_on)}</b></div>
             <div className="req-main"><h4>{e.title}</h4>{e.event_time && <p>ore {e.event_time}</p>}</div>
             <span className="chev"><Icon name="chev" size={20} /></span>
           </div>
-        </div>
+        </button>
       ))}
     </>
   );

@@ -149,6 +149,12 @@ function Home({ session }: { session: Session }) {
   useEffect(() => { if (tabs.length && tab !== 'class' && !tabs.find((x) => x.id === tab)) setTab(tabs[0].id); }, [tabs, tab]);
 
   const refreshClass = useCallback(() => setVersion((v) => v + 1), []);
+  // Altre schermate possono chiedere di aprire una scheda (es. un evento di "Prossimi giorni" apre il Calendario)
+  useEffect(() => {
+    const go = (e: Event) => setTab((e as CustomEvent<string>).detail);
+    window.addEventListener('goto', go);
+    return () => window.removeEventListener('goto', go);
+  }, []);
   // Su computer, Famiglie per maestra e supervisore usa tutto lo schermo
   const wideStaff = roles.has('teacher') || roles.has('admin');
   useEffect(() => {
