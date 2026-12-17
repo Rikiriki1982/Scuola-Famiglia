@@ -24,6 +24,7 @@ export default function StaffChat({ ctx }: { ctx: Ctx }) {
   const load = async () => {
     const { data } = await supabase.from('staff_messages').select('*').eq('class_id', ctx.classId).order('created_at');
     setMsgs((data ?? []) as Msg[]);
+    localStorage.setItem('staffSeen:' + ctx.classId, new Date().toISOString());
   };
   useEffect(() => {
     load();

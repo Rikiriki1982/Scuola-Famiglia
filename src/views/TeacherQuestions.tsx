@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import type { Ctx, Question } from '../lib/types';
 import { dateTime } from '../lib/format';
+import Empty from '../Empty';
 
 export default function TeacherQuestions({ ctx }: { ctx: Ctx }) {
   const [list, setList] = useState<Question[]>([]);
@@ -21,7 +22,7 @@ export default function TeacherQuestions({ ctx }: { ctx: Ctx }) {
         <button className={'btn grow' + (!showDone ? ' selected' : '')} onClick={() => setShowDone(false)}>Da rispondere</button>
         <button className={'btn grow' + (showDone ? ' selected' : '')} onClick={() => setShowDone(true)}>Già risposte</button>
       </div>
-      {list.length === 0 && <p className="sub">{showDone ? 'Nessuna domanda risposta.' : 'Nessuna domanda in attesa.'}</p>}
+      {list.length === 0 && <Empty icon="star" title={showDone ? 'Nessuna domanda risposta' : 'Nessuna domanda in attesa'} text={showDone ? '' : 'Quando l\'assistente non sa rispondere, la domanda arriva qui.'} />}
       {list.map((q) => <QuestionCard key={q.id} q={q} ctx={ctx} onDone={load} />)}
     </>
   );

@@ -6,6 +6,7 @@ import { dateTime, isOpen, longDay, dayNum } from '../lib/format';
 import { AttachmentLink } from '../Attachment';
 import { Icon } from '../Icon';
 import { KIND_ICON } from './TeacherRequests';
+import Empty from '../Empty';
 
 export function useRequests(classId: string, staff: boolean) {
   const [requests, setRequests] = useState<Req[]>([]);
@@ -47,7 +48,7 @@ export default function ParentRequests({ ctx }: { ctx: Ctx }) {
   return (
     <>
       <div className="sec-head"><h3>Da fare</h3>{todo > 0 && <span className="count">{todo} ★</span>}</div>
-      {open.length === 0 && <p className="sub">Nessuna richiesta aperta. Tutto fatto!</p>}
+      {open.length === 0 && <Empty icon="check" title="Tutto fatto!" text="Non ci sono richieste a cui rispondere. Ti avvisiamo quando ne arriva una." />}
       {open.map((r) => <RequestCard key={r.id} r={r} responses={responses} ctx={ctx} onChange={reload} />)}
       <Upcoming ctx={ctx} />
       {past.length > 0 && <div className="sec-head"><h3>Chiuse</h3></div>}
@@ -59,6 +60,7 @@ export default function ParentRequests({ ctx }: { ctx: Ctx }) {
 function RequestCard({ r, responses, ctx, onChange }: { r: Req; responses: Resp[]; ctx: Ctx; onChange: () => void }) {
   const mine = responses.filter((x) => x.request_id === r.id);
   const openNow = isOpen(r);
+  const canAnswer = openNow && !ctx.readOnly;
   const textOnly = r.request_options.length === 0;
 
   const answer = async (childId: string, optionId: string | null, text?: string) => {
@@ -99,18 +101,18 @@ function RequestCard({ r, responses, ctx, onChange }: { r: Req; responses: Resp[
           <div key={child.id}>
             {ctx.myChildren.length > 1 && <b style={{ display: 'block', marginTop: 12 }}>{child.first_name}</b>}
             {textOnly ? (
-              <TextAnswer disabled={!openNow} initial={myResp?.text_answer ?? ''} onSave={(t) => answer(child.id, null, t)} />
+              <TextAnswer disabled={!canAnswer} initial={myResp?.text_answer ?? ''} onSave={(t) => answer(child.id, null, t)} />
             ) : chosen ? (
               <div className={'answered ' + (negative ? 'no' : 'yes')}>
                 <Icon name={negative ? 'x' : 'check'} size={20} stroke={3} /> {chosen.label}
-                {openNow && <button className="change" onClick={() => answer(child.id, null)}>Cambia</button>}
+                {canAnswer && <button className="change" onClick={() => answer(child.id, null)}>Cambia</button>}
               </div>
             ) : (
               <div className={'answer-row' + (r.request_options.length === 1 ? ' single' : r.request_options.length > 2 ? ' many' : '')}>
                 {r.request_options.map((o) => {
                   const no = /^non\b|^no\b/i.test(o.label);
                   return (
-                    <button key={o.id} className={no ? 'btn-no' : 'btn-yes'} disabled={!openNow} onClick={() => answer(child.id, o.id)}>
+                    <button key={o.id} className={no ? 'btn-no' : 'btn-yes'} disabled={!canAnswer} onClick={() => answer(child.id, o.id)}>
                       <Icon name={no ? 'x' : 'check'} size={19} stroke={2.6} /> {o.label}
                     </button>
                   );

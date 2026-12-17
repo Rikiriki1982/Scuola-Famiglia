@@ -18,6 +18,19 @@ import Supervisor from './views/Supervisor';
 import Guide from './views/Guide';
 import Privacy from './views/Privacy';
 import Teach from './views/Teach';
+import { clearCopies } from './lib/offline';
+import { disablePush, enablePush, pushState, type PushState } from './lib/push';
+
+const ROLE_INFO: Record<string, { label: string; cls: string }> = {
+  teacher: { label: 'Maestra', cls: 'teacher' }, admin: { label: 'Supervisore', cls: 'admin' },
+  rep: { label: 'Rappresentante', cls: 'rep' }, parent: { label: 'Genitore', cls: 'parent' },
+};
+
+async function logout() {
+  try { await disablePush(); } catch { /* niente */ }
+  clearCopies();
+  await supabase.auth.signOut();
+}
 
 interface Membership { class_id: string; role: Role; classes: { id: string; name: string; school_id: string; school_year: string } }
 type Tab = { id: string; label: string; icon: IconName };
@@ -64,7 +77,9 @@ function Home({ session }: { session: Session }) {
   const [classId, setClassId] = useState<string | null>(() => localStorage.getItem('classId'));
   const [children, setChildren] = useState<Child[]>([]);
   const [names, setNames] = useState<Map<string, string>>(new Map());
+  const [classKids, setClassKids] = useState<Child[]>([]);
   const [tab, setTab] = useState<string>('');
+  const [preview, setPreview] = useState<'parent' | 'rep' | null>(null);
   const [version, setVersion] = useState(0);
   const [sheet, setSheet] = useState<'' | 'guide' | 'privacy'>(() => (localStorage.getItem('guideSeen') ? '' : 'guide'));
   const closeSheet = () => { localStorage.setItem('guideSeen', '1'); setSheet(''); };
@@ -94,6 +109,7 @@ function Home({ session }: { session: Session }) {
       ]);
       const mine = new Set((g ?? []).map((x) => x.child_id));
       setChildren(((kids ?? []) as Child[]).filter((k) => mine.has(k.id)));
+      setClassKids(((kids ?? []) as Child[]).slice(0, 1));
       const n = new Map<string, string>();
       (mem ?? []).forEach((m: any) => n.set(m.user_id, m.profiles?.full_name || m.profiles?.email || 'Genitore'));
       ((kids ?? []) as Child[]).forEach((k) => n.set('child:' + k.id, (k.first_name + ' ' + k.last_initial).trim()));
@@ -101,9 +117,13 @@ function Home({ session }: { session: Session }) {
     })();
   }, [current?.id, userId, version]);
 
-  const roles = useMemo(
+  const realRoles = useMemo(
     () => new Set((members ?? []).filter((m) => m.class_id === current?.id).map((m) => m.role)),
     [members, current?.id],
+  );
+  const roles = useMemo(
+    () => (preview ? new Set<Role>(preview === 'rep' ? ['rep', 'parent'] : ['parent']) : realRoles),
+    [preview, realRoles],
   );
 
   const tabs: Tab[] = useMemo(() => {
@@ -116,12 +136,12 @@ function Home({ session }: { session: Session }) {
     if (roles.has('parent') && !staff) t.push({ id: 'assistant', label: 'Assistente', icon: 'star' });
     if (roles.has('teacher') || roles.has('rep')) t.push({ id: 'staff', label: roles.has('rep') ? 'Maestre' : 'Messaggi', icon: 'chat' });
     t.push({ id: 'news', label: 'Avvisi', icon: 'mega' });
-    if (staff) t.push({ id: 'class', label: 'Famiglie', icon: 'users' });
-    else t.push({ id: 'class', label: 'Profilo', icon: 'user' });
+    // Al massimo 5 schede: se sono di più, Famiglie/Profilo resta nel pulsante in alto a destra
+    if (t.length < 5) t.push(staff ? { id: 'class', label: 'Famiglie', icon: 'users' } : { id: 'class', label: 'Profilo', icon: 'user' });
     return t;
   }, [roles]);
 
-  useEffect(() => { if (tabs.length && !tabs.find((x) => x.id === tab)) setTab(tabs[0].id); }, [tabs, tab]);
+  useEffect(() => { if (tabs.length && tab !== 'class' && !tabs.find((x) => x.id === tab)) setTab(tabs[0].id); }, [tabs, tab]);
 
   const refreshClass = useCallback(() => setVersion((v) => v + 1), []);
 
@@ -135,7 +155,7 @@ function Home({ session }: { session: Session }) {
           <p>Chiedi alla maestra o alla segreteria di invitarti con l'indirizzo <b>{session.user.email}</b>. Poi ricarica questa pagina.</p>
           <div className="row">
             <button className="btn" onClick={refreshClass}>Ricarica</button>
-            <button className="btn link" onClick={() => supabase.auth.signOut()}>Esci</button>
+            <button className="btn link" onClick={logout}>Esci</button>
           </div>
         </div>
       </div></div>
@@ -144,23 +164,32 @@ function Home({ session }: { session: Session }) {
 
   const ctx: Ctx = {
     userId, email: session.user.email ?? '', classId: current.id, className: current.name, schoolId: current.school_id,
-    roles, myChildren: children, names, refreshClass,
+    roles, myChildren: preview ? classKids : children, names, refreshClass, readOnly: !!preview,
+    previewAs: (r) => { setPreview(r); setTab(''); },
   };
-  const who = roles.has('teacher') ? 'Maestra' : roles.has('admin') ? 'Supervisore' : roles.has('rep') ? 'Rappresentante' : 'Genitore';
-  const title = tabs.find((x) => x.id === tab)?.label ?? '';
+  const mainRole = roles.has('teacher') ? 'teacher' : roles.has('admin') ? 'admin' : roles.has('rep') ? 'rep' : 'parent';
+  const who = ROLE_INFO[mainRole];
+  const kids = ctx.myChildren.map((c) => c.first_name).join(', ');
+  const title = tab === 'class' ? (staffTabs(roles) ? 'Famiglie e profilo' : 'Profilo') : tabs.find((x) => x.id === tab)?.label ?? '';
   const staffRole = roles.has('teacher') || roles.has('admin');
-  const fullName = (names.get(userId) ?? '').includes('@') ? '' : (names.get(userId) ?? '');
+  const fullName = preview ? '' : (names.get(userId) ?? '').includes('@') ? '' : (names.get(userId) ?? '');
   const first = fullName.split(' ')[0] ?? '';
   const initials = (fullName ? fullName.split(' ').slice(0, 2).map((w) => w[0]).join('') : (session.user.email ?? '?')[0]).toUpperCase();
   const isHome = tab === 'manage' || tab === 'requests';
 
   return (
     <div className="app">
+      {preview && (
+        <div className="preview-bar">
+          <span>Stai guardando come <b>{ROLE_INFO[preview].label}</b> · sola lettura</span>
+          <button onClick={() => { setPreview(null); setTab('class'); }}>Torna alla tua vista</button>
+        </div>
+      )}
       <header className="app-head">
-        <div className={'avatar ' + (staffRole ? 'teacher' : 'parent')} aria-hidden="true">{initials}<i className="dot" /></div>
+        <div className={'avatar ' + who.cls} aria-hidden="true">{preview ? ROLE_INFO[preview].label[0] : initials}<i className="dot" /></div>
         <div className="head-txt">
-          <h2>Ciao, {first || (staffRole ? 'maestra' : 'famiglia')}! <span className="star">★</span></h2>
-          <p><span className="gdot" />{current.name} · {who}{children.length ? ' di ' + children.map((c) => c.first_name).join(', ') : ''}</p>
+          <h2>Ciao{first ? ', ' + first : ''}! <span className="star">★</span></h2>
+          <p className="head-sub"><span className={'role-badge ' + who.cls}>{who.label}{kids ? ' · ' + kids : ''}</span><span className="head-class">{current.name}</span></p>
         </div>
         {classes.length > 1 && (
           <select className="input" aria-label="Classe" value={current.id} onChange={(e) => setClassId(e.target.value)} style={{ width: 'auto', minHeight: 40 }}>
@@ -168,10 +197,12 @@ function Home({ session }: { session: Session }) {
           </select>
         )}
         <button className="bell" aria-label="Come funziona" onClick={() => setSheet('guide')}><Icon name="help" size={22} /></button>
-        <button className="bell" aria-label="Profilo e uscita" onClick={() => setTab('class')}><Icon name="user" size={22} /></button>
+        <button className={'bell' + (tab === 'class' ? ' on' : '')} aria-label={staffRole ? 'Famiglie e profilo' : 'Profilo e uscita'} onClick={() => setTab('class')}><Icon name={staffRole ? 'users' : 'user'} size={22} /></button>
       </header>
       <div className="scroll"><main className="main">
         <InstallHint />
+        {isHome && !preview && <PushPrompt userId={userId} />}
+        {tab === 'requests' && roles.has('rep') && <RepCard ctx={ctx} preview={!!preview} onOpen={() => setTab('staff')} />}
         {!isHome && <h1 className="page-title">{title}</h1>}
         {tab === 'requests' && <ParentRequests ctx={ctx} />}
         {tab === 'manage' && <TeacherRequests ctx={ctx} />}
@@ -189,15 +220,16 @@ function Home({ session }: { session: Session }) {
             <div className="row wrap">
               <button className="btn" onClick={() => setSheet('guide')}>Come funziona</button>
               <button className="btn" onClick={() => setSheet('privacy')}>Privacy</button>
-              <button className="btn no" onClick={() => supabase.auth.signOut()}>Esci</button>
+              <button className="btn no" onClick={logout}>Esci</button>
             </div>
+            <PushToggle userId={userId} />
           </section>
         )}
         {tab === 'class' && !staffRole && <ChangePassword />}
       </main></div>
       {sheet === 'guide' && <Guide roles={roles} email={ctx.email} onClose={closeSheet} onPrivacy={() => setSheet('privacy')} />}
       {sheet === 'privacy' && <Privacy onClose={closeSheet} />}
-      <nav className={"bottom-nav" + (tabs.length > 5 ? " many" : "")} aria-label="Sezioni" style={{ gridTemplateColumns: `repeat(${tabs.length}, 1fr)` }}>
+      <nav className="bottom-nav" aria-label="Sezioni" style={{ gridTemplateColumns: `repeat(${tabs.length}, 1fr)` }}>
         {tabs.map((t) => (
           <button key={t.id} aria-current={t.id === tab ? 'page' : undefined} className={t.id === tab ? 'sel' : ''} onClick={() => setTab(t.id)}>
             <Icon name={t.icon} size={24} />{t.label}
@@ -225,4 +257,73 @@ function ChangePassword() {
   const [done, setDone] = useState(false);
   if (done) return <div className="notice">✓ Password cambiata.</div>;
   return <SetPassword title="Cambia password" onDone={() => setDone(true)} />;
+}
+
+function staffTabs(roles: Set<Role>) { return roles.has('teacher') || roles.has('admin'); }
+
+// Home della rappresentante: messaggi delle maestre da girare ai genitori
+function RepCard({ ctx, preview, onOpen }: { ctx: Ctx; preview: boolean; onOpen: () => void }) {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    const seen = localStorage.getItem('staffSeen:' + ctx.classId) ?? '1970-01-01';
+    supabase.from('staff_messages').select('id', { count: 'exact', head: true }).eq('class_id', ctx.classId).neq('author_id', ctx.userId).gt('created_at', seen)
+      .then(({ count }) => setN(preview ? 2 : count ?? 0));
+  }, [ctx.classId, ctx.userId, preview]);
+  return (
+    <button className="rep-card" onClick={onOpen}>
+      <span className="rep-ic" aria-hidden="true"><Icon name="chat" size={26} /></span>
+      <span className="grow">
+        <span className="rep-kicker">Rappresentante</span>
+        <span className="rep-title">{n ? `${n} ${n === 1 ? 'messaggio' : 'messaggi'} dalle maestre` : 'Messaggi con le maestre'}</span>
+        <span className="rep-sub">{n ? 'Leggi e gira ai genitori quello che serve.' : 'Nessun messaggio nuovo da girare.'}</span>
+      </span>
+      {n > 0 && <span className="rep-count">{n}</span>}
+      <Icon name="chev" size={22} />
+    </button>
+  );
+}
+
+function PushPrompt({ userId }: { userId: string }) {
+  const [st, setSt] = useState<PushState | null>(null);
+  const [hidden, setHidden] = useState(() => localStorage.getItem('pushPromptHidden') === '1');
+  useEffect(() => { pushState().then(setSt); }, []);
+  if (hidden || !st || st === 'on' || st === 'unsupported' || st === 'denied') return null;
+  const hide = () => { localStorage.setItem('pushPromptHidden', '1'); setHidden(true); };
+  return (
+    <section className="push-card">
+      <span className="push-ic" aria-hidden="true"><Icon name="bell" size={24} /></span>
+      <div className="grow">
+        <b>Vuoi saperlo subito?</b>
+        {st === 'needs-install'
+          ? <p>Sull'iPhone le notifiche arrivano solo se aggiungi Classe alla schermata Home (Condividi → Aggiungi a Home).</p>
+          : <p>Ricevi una notifica per nuove gite, avvisi e promemoria prima della scadenza.</p>}
+        <div className="row">
+          {st === 'off' && <button className="btn primary" onClick={async () => setSt(await enablePush(userId))}>Attiva le notifiche</button>}
+          <button className="btn link" onClick={hide}>Non ora</button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function PushToggle({ userId }: { userId: string }) {
+  const [st, setSt] = useState<PushState | null>(null);
+  useEffect(() => { pushState().then(setSt); }, []);
+  if (!st) return null;
+  const text: Record<PushState, string> = {
+    on: 'Attive su questo telefono.', off: 'Spente su questo telefono.',
+    denied: 'Bloccate: riattivale dalle impostazioni del telefono, alla voce Notifiche del browser.',
+    'needs-install': 'Sull\'iPhone funzionano dopo aver aggiunto Classe alla schermata Home.',
+    unsupported: 'Questo browser non le supporta.',
+  };
+  return (
+    <div className="switch-row">
+      <div className="grow"><b>Notifiche</b><div className="sub">{text[st]}</div></div>
+      {(st === 'on' || st === 'off') && (
+        <button className={'btn' + (st === 'on' ? '' : ' primary')} onClick={async () => setSt(st === 'on' ? await disablePush() : await enablePush(userId))}>
+          {st === 'on' ? 'Spegni' : 'Attiva'}
+        </button>
+      )}
+    </div>
+  );
 }

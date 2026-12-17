@@ -8,6 +8,7 @@ import Compose from './Compose';
 import { ROUTE_INFO } from '../lib/classify';
 import { AttachmentLink } from '../Attachment';
 import { Icon, type IconName } from '../Icon';
+import Empty from '../Empty';
 
 export default function TeacherRequests({ ctx }: { ctx: Ctx }) {
   const { requests, responses, reload } = useRequests(ctx.classId, true);
@@ -41,7 +42,7 @@ export default function TeacherRequests({ ctx }: { ctx: Ctx }) {
       </div>
       {sent && <div className="notice">✓ {sent}</div>}
       <div className="sec-head"><h3>Richieste inviate</h3></div>
-      {requests.length === 0 && <p className="sub">Ancora nessuna comunicazione. Premi il pulsante giallo per iniziare.</p>}
+      {requests.length === 0 && <Empty icon="pen" title="Ancora nessuna comunicazione" text="Premi il pulsante giallo qui sopra per mandare la prima." />}
       {requests.map((r) => {
         const answered = new Set(responses.filter((x) => x.request_id === r.id).map((x) => x.child_id)).size;
         const pct = children.length ? Math.round((answered / children.length) * 100) : 0;

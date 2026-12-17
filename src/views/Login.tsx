@@ -139,6 +139,7 @@ export function SetPassword({ onDone, title = 'Scegli la tua password' }: { onDo
     if (pw.length < 8) { setError('Almeno 8 caratteri.'); return; }
     if (pw !== pw2) { setError('Le due password non sono uguali.'); return; }
     setBusy(true); setError('');
+    if (await leaked(pw)) { setBusy(false); setError('Questa password è comparsa in furti di dati su internet: scegline un\'altra.'); return; }
     const { error } = await supabase.auth.updateUser({ password: pw });
     setBusy(false);
     if (error) setError(/same|different/i.test(error.message) ? 'È uguale a quella di prima: scegline una diversa.' : /weak|short/i.test(error.message) ? 'Password troppo semplice: usa almeno 8 caratteri, con lettere e numeri.' : 'Non salvata, riprova.');
@@ -156,4 +157,16 @@ export function SetPassword({ onDone, title = 'Scegli la tua password' }: { onDo
       <button className="btn primary big" disabled={busy}>{busy ? 'Salvo…' : 'Salva la password'}</button>
     </form>
   );
+}
+
+// Controlla se la password è nell'elenco pubblico delle password rubate (Have I Been Pwned).
+// Al servizio vanno solo i primi 5 caratteri dell'impronta SHA-1: la password non esce mai dal telefono.
+async function leaked(pw: string): Promise<boolean> {
+  try {
+    const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-1', new TextEncoder().encode(pw)))]
+      .map((b) => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+    const r = await fetch(`https://api.pwnedpasswords.com/range/${hash.slice(0, 5)}`, { headers: { 'Add-Padding': 'true' } });
+    if (!r.ok) return false;
+    return (await r.text()).split('\n').some((l) => { const [suf, n] = l.trim().split(':'); return suf === hash.slice(5) && Number(n) > 0; });
+  } catch { return false; }
 }

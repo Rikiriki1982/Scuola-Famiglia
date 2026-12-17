@@ -4,6 +4,8 @@ import type { Ctx } from '../lib/types';
 import { api } from '../lib/api';
 import { pdfText } from '../lib/attachments';
 import { dateTime } from '../lib/format';
+import { Icon } from '../Icon';
+import Empty from '../Empty';
 
 interface Doc { id: string; title: string; content: string; updated_at: string }
 interface Proposal {
@@ -20,6 +22,8 @@ export default function Teach({ ctx }: { ctx: Ctx }) {
   const [msg, setMsg] = useState('');
   const [edit, setEdit] = useState<Doc | null>(null);
   const file = useRef<HTMLInputElement>(null);
+  // PDF: il testo viene diviso in parti; ognuna passa dal controllo delle contraddizioni
+  const [queue, setQueue] = useState<{ name: string; parts: string[]; i: number } | null>(null);
 
   const load = async () => {
     const { data } = await supabase.from('knowledge_docs').select('id, title, content, updated_at').eq('class_id', ctx.classId).order('title');
@@ -27,26 +31,39 @@ export default function Teach({ ctx }: { ctx: Ctx }) {
   };
   useEffect(() => { load(); }, [ctx.classId]);
 
-  const reset = () => { setOpen(false); setText(''); setP(null); setBusy(false); };
+  const reset = () => { setOpen(false); setText(''); setP(null); setBusy(false); setQueue(null); };
 
-  const analyze = async () => {
-    if (!text.trim()) return;
-    setBusy(true); setMsg('');
-    try { setP(await api<Proposal>('/api/teach', { classId: ctx.classId, text: text.trim() })); }
-    catch { setP({ azione: 'nuova', id: null, titolo: text.split(/[.\n]/)[0].slice(0, 40), testo: text.trim(), prima: null, ora: null, attuale: null, senza_ia: true }); }
+  const check = async (t: string, fallbackTitle?: string) => {
+    setBusy(true); setMsg(''); setText(t);
+    try { setP(await api<Proposal>('/api/teach', { classId: ctx.classId, text: t })); }
+    catch { setP({ azione: 'nuova', id: null, titolo: fallbackTitle ?? t.split(/[.\n]/)[0].slice(0, 40), testo: t, prima: null, ora: null, attuale: null, senza_ia: true }); }
     setBusy(false);
   };
+  const analyze = async () => { if (text.trim()) await check(text.trim()); };
 
   const fromPdf = async (f: File | undefined) => {
     if (!f) return;
-    setBusy(true); setMsg('');
+    if (file.current) file.current.value = '';
+    setBusy(true); setMsg(''); setOpen(true);
     try {
-      const t = (await pdfText(f)).slice(0, 8000);
-      if (!t) { setMsg('Non riesco a leggere il testo di questo PDF (forse è una scansione).'); setBusy(false); return; }
-      setOpen(true);
-      setP({ azione: 'nuova', id: null, titolo: f.name.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ').slice(0, 60), testo: t, prima: null, ora: null, attuale: null });
-    } catch { setMsg('PDF non leggibile.'); }
-    setBusy(false);
+      const t = await pdfText(f, 40);
+      if (t.replace(/\s/g, '').length < 40) {
+        setMsg('Questo PDF sembra una foto o una scansione: non riesco a leggerne il testo. Prova con il PDF originale, oppure scrivi le informazioni a mano.');
+        setBusy(false); setOpen(false); return;
+      }
+      const parts = splitText(t, 3500);
+      const name = f.name.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ').slice(0, 50);
+      setQueue({ name, parts, i: 0 });
+      await check(parts[0], parts.length > 1 ? `${name} (1)` : name);
+    } catch { setMsg('PDF non leggibile.'); setBusy(false); setOpen(false); }
+  };
+
+  // Dopo aver salvato o saltato una parte del PDF, passa alla successiva
+  const next = async () => {
+    if (!queue || queue.i + 1 >= queue.parts.length) { const n = queue?.parts.length ?? 0; reset(); load(); if (n) setMsg(`✓ PDF finito: ${n === 1 ? 'una parte controllata' : n + ' parti controllate'}. Da adesso l'assistente lo sa.`); return; }
+    const i = queue.i + 1;
+    setQueue({ ...queue, i }); setP(null);
+    await check(queue.parts[i], `${queue.name} (${i + 1})`);
   };
 
   const save = async (mode: 'update' | 'both') => {
@@ -62,8 +79,10 @@ export default function Teach({ ctx }: { ctx: Ctx }) {
     } else {
       ({ error } = await supabase.from('knowledge_docs').insert({ school_id: ctx.schoolId, class_id: ctx.classId, title: p.titolo, content: p.testo }));
     }
-    setMsg(error ? 'Non salvato, riprova.' : '✓ Fatto: da adesso l\'assistente lo sa.');
-    if (!error) { reset(); load(); } else setBusy(false);
+    if (error) { setMsg('Non salvato, riprova.'); setBusy(false); return; }
+    if (queue) { await load(); await next(); return; }
+    setMsg('✓ Fatto: da adesso l\'assistente lo sa.');
+    reset(); load();
   };
 
   const saveEdit = async () => {
@@ -79,21 +98,30 @@ export default function Teach({ ctx }: { ctx: Ctx }) {
 
   return (
     <>
+      <input ref={file} type="file" accept="application/pdf" hidden onChange={(e) => fromPdf(e.target.files?.[0])} />
       {!open && (
-        <button className="hero" onClick={() => { setOpen(true); setMsg(''); }}>
-          <span className="hero-icon" aria-hidden="true">💡</span>
-          <span><span className="hero-title">Istruisci l'assistente</span><span className="hero-sub">Scrivi quello che ti viene in mente: l'assistente lo userà per rispondere ai genitori.</span></span>
-        </button>
+        <div className="teach-actions">
+          <button className="teach-btn write" onClick={() => { setOpen(true); setMsg(''); }}>
+            <span className="tb-ic" aria-hidden="true"><Icon name="pen" size={26} /></span>
+            <span className="tb-title">Scrivi</span>
+            <span className="tb-sub">Un'informazione veloce</span>
+          </button>
+          <button className="teach-btn pdf" onClick={() => file.current?.click()}>
+            <span className="tb-ic" aria-hidden="true"><Icon name="file" size={26} /></span>
+            <span className="tb-title">Carica un PDF</span>
+            <span className="tb-sub">Menù, regolamento, orari</span>
+          </button>
+        </div>
       )}
       {msg && <div className="notice">{msg}</div>}
+      {busy && !p && queue && <div className="notice">Leggo il PDF e controllo cosa sa già l'assistente…</div>}
+      {queue && queue.parts.length > 1 && p && <div className="part-pill">PDF "{queue.name}" · parte {queue.i + 1} di {queue.parts.length}</div>}
 
-      {open && !p && (
+      {open && !p && !queue && (
         <section className="card compose">
           <div className="between"><h2>Cosa deve sapere?</h2><button className="btn link" onClick={reset}>Chiudi</button></div>
           <textarea className="input" rows={5} autoFocus value={text} onChange={(e) => setText(e.target.value)}
             placeholder={'Scrivi anche in modo veloce.\nEs. "da gennaio il venerdì escono alle 12:30"'} />
-          <input ref={file} type="file" accept="application/pdf" hidden onChange={(e) => fromPdf(e.target.files?.[0])} />
-          <button className="btn" onClick={() => file.current?.click()}>📎 Oppure carica un PDF (menù, regolamento…)</button>
           <button className="btn primary big" disabled={busy || !text.trim()} onClick={analyze}>{busy ? 'Controllo cosa sa già…' : 'Avanti'}</button>
         </section>
       )}
@@ -110,7 +138,7 @@ export default function Teach({ ctx }: { ctx: Ctx }) {
               <div className="row wrap">
                 <button className="btn primary grow" disabled={busy} onClick={() => save('update')}>Aggiorna</button>
                 <button className="btn grow" disabled={busy} onClick={() => save('both')}>Tieni tutte e due</button>
-                <button className="btn link" onClick={reset}>Annulla</button>
+                <button className="btn link" onClick={queue ? next : reset}>{queue ? 'Salta questa parte' : 'Annulla'}</button>
               </div>
             </>
           ) : (
@@ -119,13 +147,14 @@ export default function Teach({ ctx }: { ctx: Ctx }) {
               <label className="field">Titolo<input className="input" value={p.titolo} onChange={(e) => setP({ ...p, titolo: e.target.value })} /></label>
               <label className="field">Testo<textarea className="input" rows={6} value={p.testo} onChange={(e) => setP({ ...p, testo: e.target.value })} /></label>
               <button className="btn primary big" disabled={busy} onClick={() => save('update')}>Salva</button>
+              {queue && <button className="btn link" disabled={busy} onClick={next}>Salta questa parte</button>}
             </>
           )}
         </section>
       )}
 
       <div className="section-label">Cosa sa l'assistente ({docs.length})</div>
-      {docs.length === 0 && <p className="sub">Ancora niente. Inizia da orari, cosa portare, mensa, contatti della scuola.</p>}
+      {docs.length === 0 && <Empty icon="star" title="L'assistente non sa ancora niente" text="Inizia da orari, cosa portare, mensa, contatti della scuola. Oppure carica un PDF." />}
       {docs.map((d) => edit?.id === d.id ? (
         <section key={d.id} className="card">
           <input className="input" aria-label="Titolo" value={edit.title} onChange={(e) => setEdit({ ...edit, title: e.target.value })} />
@@ -141,4 +170,17 @@ export default function Teach({ ctx }: { ctx: Ctx }) {
       ))}
     </>
   );
+}
+
+// Divide un testo lungo in parti, senza spezzare i paragrafi quando possibile.
+function splitText(t: string, max: number): string[] {
+  const paras = t.split(/\n\s*\n|\n(?=[A-ZÀ-Ý0-9])/).map((x) => x.trim()).filter(Boolean);
+  const out: string[] = [];
+  let cur = '';
+  for (const p of paras) {
+    if (p.length > max) { if (cur) { out.push(cur); cur = ''; } for (let i = 0; i < p.length; i += max) out.push(p.slice(i, i + max)); continue; }
+    if ((cur + '\n' + p).length > max) { out.push(cur); cur = p; } else cur = cur ? cur + '\n' + p : p;
+  }
+  if (cur) out.push(cur);
+  return out.slice(0, 12);
 }

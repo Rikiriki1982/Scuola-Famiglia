@@ -42,6 +42,17 @@ export default function Supervisor({ ctx }: { ctx: Ctx }) {
 
   return (
     <>
+      <ClassNames ctx={ctx} />
+
+      <section className="card">
+        <h2>Guarda come…</h2>
+        <p className="sub">Vedi l'app come la vede una famiglia. Solo per guardare: non puoi rispondere al posto loro.</p>
+        <div className="row wrap">
+          <button className="btn grow" onClick={() => ctx.previewAs?.('parent')}><span className="role-dot parent" />Genitore</button>
+          <button className="btn grow" onClick={() => ctx.previewAs?.('rep')}><span className="role-dot rep" />Rappresentante</button>
+        </div>
+      </section>
+
       <form className="card" onSubmit={invite}>
         <h2>Invita una maestra o un supervisore</h2>
         <p className="sub">Solo le persone invitate possono entrare nell'app.</p>
@@ -73,6 +84,8 @@ export default function Supervisor({ ctx }: { ctx: Ctx }) {
         <p className="sub">Genitori e rappresentante li invitano le maestre dalla pagina Classe.</p>
       </section>
 
+      <BackupCard ctx={ctx} />
+
       <section className="card">
         <h2>Passaggio di consegne</h2>
         <p className="sub">1. Invita la nuova persona come Supervisore. 2. Aspetta che faccia il primo accesso. 3. Premi il pulsante qui sotto.</p>
@@ -80,5 +93,84 @@ export default function Supervisor({ ctx }: { ctx: Ctx }) {
         {!otherAdmins.length && <p className="sub">Il pulsante si attiva quando un altro supervisore è entrato almeno una volta.</p>}
       </section>
     </>
+  );
+}
+
+function ClassNames({ ctx }: { ctx: Ctx }) {
+  const [cls, setCls] = useState('');
+  const [year, setYear] = useState('');
+  const [school, setSchool] = useState('');
+  const [edit, setEdit] = useState(false);
+  const [msg, setMsg] = useState('');
+  const load = async () => {
+    const [{ data: c }, { data: s }] = await Promise.all([
+      supabase.from('classes').select('name, school_year').eq('id', ctx.classId).single(),
+      supabase.from('schools').select('name').eq('id', ctx.schoolId).single(),
+    ]);
+    setCls(c?.name ?? ''); setYear(c?.school_year ?? ''); setSchool(s?.name ?? '');
+  };
+  useEffect(() => { load(); }, [ctx.classId]);
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault(); setMsg('');
+    const [{ error: e1 }, { error: e2 }] = await Promise.all([
+      supabase.from('classes').update({ name: cls.trim(), school_year: year.trim() }).eq('id', ctx.classId),
+      supabase.from('schools').update({ name: school.trim() }).eq('id', ctx.schoolId),
+    ]);
+    if (e1 || e2) { setMsg('Non salvato, riprova.'); return; }
+    setEdit(false); setMsg('✓ Nomi aggiornati per tutti.'); ctx.refreshClass();
+  };
+  if (!edit) return (
+    <section className="card">
+      <div className="between"><h2>Classe e scuola</h2><button className="btn" onClick={() => setEdit(true)}>Modifica</button></div>
+      <div className="kv"><span>Classe</span><b>{cls}</b></div>
+      <div className="kv"><span>Anno scolastico</span><b>{year}</b></div>
+      <div className="kv"><span>Scuola</span><b>{school}</b></div>
+      {msg && <div className="notice">{msg}</div>}
+    </section>
+  );
+  return (
+    <form className="card" onSubmit={save}>
+      <h2>Classe e scuola</h2>
+      <label className="field">Nome della classe<input className="input" required maxLength={40} value={cls} onChange={(e) => setCls(e.target.value)} placeholder="Es. Classe 2ª B" /></label>
+      <label className="field">Anno scolastico<input className="input" required maxLength={9} value={year} onChange={(e) => setYear(e.target.value)} placeholder="2026/27" /></label>
+      <label className="field">Nome della scuola<input className="input" required maxLength={80} value={school} onChange={(e) => setSchool(e.target.value)} placeholder="Es. Scuola primaria G. Rodari" /></label>
+      {msg && <div className="error">{msg}</div>}
+      <div className="row"><button className="btn primary grow">Salva</button><button type="button" className="btn" onClick={() => { setEdit(false); load(); }}>Annulla</button></div>
+    </form>
+  );
+}
+
+function BackupCard({ ctx }: { ctx: Ctx }) {
+  const [busy, setBusy] = useState(false);
+  const download = async () => {
+    setBusy(true);
+    const c = ctx.classId;
+    const q = (t: string, sel = '*') => supabase.from(t).select(sel).eq('class_id', c).then((r) => r.data ?? []);
+    const [classe, bambini, persone, inviti, richieste, eventi, avvisi, messaggi, domande, faq, istruzioni] = await Promise.all([
+      supabase.from('classes').select('*').eq('id', c).then((r) => r.data ?? []),
+      q('children'), q('class_members', 'role, user_id, profiles(full_name, email)'), q('invitations'),
+      q('requests', '*, request_options(*)'), q('events'), q('announcements'), q('staff_messages'), q('questions'), q('faqs'), q('knowledge_docs'),
+    ]);
+    const ids = (richieste as unknown as { id: string }[]).map((r) => r.id);
+    const risposte = ids.length ? (await supabase.from('responses').select('*').in('request_id', ids)).data ?? [] : [];
+    const kidIds = (bambini as unknown as { id: string }[]).map((k) => k.id);
+    const tutori = kidIds.length ? (await supabase.from('guardians').select('*').in('child_id', kidIds)).data ?? [] : [];
+    const blob = new Blob([JSON.stringify({ esportato_il: new Date().toISOString(), classe, bambini, tutori, persone, inviti, richieste, risposte, eventi, avvisi, messaggi, domande, faq, istruzioni }, null, 1)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `copia-classe-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click(); URL.revokeObjectURL(a.href);
+    localStorage.setItem('lastBackup', String(Date.now()));
+    setBusy(false);
+  };
+  const last = Number(localStorage.getItem('lastBackup') || 0);
+  const old = !last || Date.now() - last > 7 * 864e5;
+  return (
+    <section className="card">
+      <h2>Copia di sicurezza</h2>
+      <p className="sub">Scarica sul tuo computer una copia di tutti i dati della classe. Conservala in un posto sicuro: contiene dati delle famiglie.</p>
+      {old && <div className="notice">{last ? 'L\'ultima copia ha più di una settimana.' : 'Non hai ancora fatto una copia.'} Ti consigliamo una copia ogni settimana.</div>}
+      <button className="btn" disabled={busy} onClick={download}>{busy ? 'Preparo la copia…' : 'Scarica la copia dei dati'}</button>
+    </section>
   );
 }

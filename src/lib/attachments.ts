@@ -18,16 +18,16 @@ export async function openAttachment(path: string) {
 }
 
 // Estrae il testo del PDF sul dispositivo, per capire di cosa parla.
-export async function pdfText(file: File): Promise<string> {
+export async function pdfText(file: File, maxPages = 5): Promise<string> {
   const pdfjs = await import('pdfjs-dist');
   const worker = await import('pdfjs-dist/build/pdf.worker.min.mjs?url');
   pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
   const doc = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
   const parts: string[] = [];
-  for (let i = 1; i <= Math.min(doc.numPages, 5); i++) {
+  for (let i = 1; i <= Math.min(doc.numPages, maxPages); i++) {
     const page = await doc.getPage(i);
     const c = await page.getTextContent();
-    parts.push(c.items.map((x) => ('str' in x ? x.str : '')).join(' '));
+    parts.push(c.items.map((x) => ('str' in x ? x.str + (x.hasEOL ? '\n' : '') : '')).join(' '));
   }
   return parts.join('\n').replace(/\s+\n/g, '\n').trim();
 }

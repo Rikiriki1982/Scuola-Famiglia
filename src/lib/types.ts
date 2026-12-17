@@ -39,6 +39,10 @@ export interface Ctx {
   myChildren: Child[];
   names: Map<string, string>;
   refreshClass: () => void;
+  /** Solo supervisore: guarda l'app come genitore o rappresentante (sola lettura) */
+  /** Anteprima del supervisore: nessuna risposta possibile */
+  readOnly?: boolean;
+  previewAs?: (r: 'parent' | 'rep' | null) => void;
 }
 
 export const KIND_LABEL: Record<RequestKind, string> = {

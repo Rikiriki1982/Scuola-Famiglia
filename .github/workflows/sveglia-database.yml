@@ -1,0 +1,14 @@
+# Il piano gratuito di Supabase mette in pausa il database dopo 7 giorni senza uso
+# (per esempio durante le vacanze). Questo controllo lo usa una volta al giorno.
+name: Tieni sveglio il database
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+jobs:
+  sveglia:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -fsS "https://satuqgqtdwdnncfqzagg.supabase.co/rest/v1/schools?select=id&limit=1" \
+            -H "apikey: sb_publishable_gt2r_K3W9VVKh8L3Y8eIfQ_CXckwt9M" -o /dev/null -w "%{http_code}\n"

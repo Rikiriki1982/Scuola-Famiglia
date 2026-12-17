@@ -2,11 +2,14 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import type { CalEvent, Ctx } from '../lib/types';
 import { day, dayNum, monthShort } from '../lib/format';
+import { readCopy, saveCopy } from '../lib/offline';
+import Empty from '../Empty';
 
 export default function Calendar({ ctx }: { ctx: Ctx }) {
   const [events, setEvents] = useState<CalEvent[]>([]);
   const [status, setStatus] = useState<Map<string, string>>(new Map());
   const [showPast, setShowPast] = useState(false);
+  const [offline, setOffline] = useState(0);
   const staff = ctx.roles.has('teacher') || ctx.roles.has('admin');
 
   const load = async () => {
@@ -14,9 +17,15 @@ export default function Calendar({ ctx }: { ctx: Ctx }) {
     let q = supabase.from('events').select('*').eq('school_id', ctx.schoolId)
       .or(`class_id.eq.${ctx.classId},class_id.is.null`).order('starts_on');
     if (!showPast) q = q.gte('starts_on', today);
-    const { data } = await q;
-    const list = (data ?? []) as CalEvent[];
-    setEvents(list);
+    const { data, error } = await q;
+    if (error || !data) {
+      const copy = readCopy<CalEvent[]>('cal:' + ctx.classId);
+      if (copy) { setEvents(copy.data); setOffline(copy.at); }
+      return;
+    }
+    const list = data as CalEvent[];
+    setEvents(list); setOffline(0);
+    if (!showPast) saveCopy('cal:' + ctx.classId, list);
 
     // Stato personale o adesioni per gli eventi nati da una richiesta
     const reqIds = list.map((e) => e.request_id).filter(Boolean) as string[];
@@ -46,7 +55,8 @@ export default function Calendar({ ctx }: { ctx: Ctx }) {
   return (
     <>
       <p className="sub">Gli eventi arrivano da soli dalle richieste della maestra e dal calendario della scuola.</p>
-      {events.length === 0 && <p className="sub">Nessun evento in programma.</p>}
+      {offline > 0 && <div className="notice">Sei senza rete: stai vedendo il calendario com'era il {new Date(offline).toLocaleString('it-IT', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}.</div>}
+      {events.length === 0 && <Empty icon="calendar" title="Nessun evento in programma" text="Gite, riunioni e feste compariranno qui da sole." />}
       {events.map((e) => {
         const st = e.request_id ? status.get(e.request_id) : undefined;
         return (
