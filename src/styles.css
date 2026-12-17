@@ -308,3 +308,31 @@ body { background: #F6EBDD; min-height: 100dvh; overflow: hidden; }
   .main, .app-head { padding-left: 14px; padding-right: 14px; }
   .bell { width: 40px; height: 40px; }
 }
+
+/* ===== Leggibilità: caratteri più grandi e titoli non stretti ===== */
+body { font-size: 17px; line-height: 1.5; }
+h1, h2, h3, h4, .head-txt h2, .req-main h4, .todo-body h4, .sec-head h3, .big-cta .bt, .btn-cta, .btn-yes, .btn-no, .btn.primary, .date-box b, .avatar, .login-body h3, .intro .tagline {
+  font-family: Nunito, system-ui, sans-serif !important; font-weight: 800 !important; letter-spacing: 0; }
+.sub, .lsub, .login-alt, .todo-note, .req-main p, .todo-body .desc, .head-txt p { font-size: 16px !important; color: #4A5268; }
+.head-txt h2 { font-size: 23px; }
+.sec-head h3 { font-size: 23px; }
+.req-main h4 { font-size: 18.5px; line-height: 1.25; }
+.todo-body h4 { font-size: 22px; }
+.todo-body .kicker { font-size: 14.5px; }
+.meta { font-size: 16px; }
+.pill, .deadline { font-size: 14px; }
+.big-cta .bt { font-size: 23px; }
+.big-cta .bt small { font-size: 15px; }
+.shortcut { font-size: 15px; }
+.btn-yes, .btn-no { font-size: 17.5px; }
+.btn-cta { font-size: 20px; }
+.lfield label { font-size: 15.5px; }
+.input-wrap input, .input, .btn { font-size: 17px; }
+.llink { font-size: 16px; }
+.login-row { font-size: 15.5px; }
+.bottom-nav button { font-size: 12.5px; }
+.date-box small { font-size: 12px; }
+.tag, .chip { font-size: 14px; }
+@media (max-width: 380px) { .bottom-nav button { font-size: 11px; } .head-txt h2 { font-size: 21px; } .btn-yes, .btn-no { font-size: 16px; } }
+.head-txt p { white-space: normal; line-height: 1.3; }
+.bottom-nav.many button { font-size: 11.5px; letter-spacing: -.2px; }

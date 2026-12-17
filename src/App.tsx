@@ -197,7 +197,7 @@ function Home({ session }: { session: Session }) {
       </main></div>
       {sheet === 'guide' && <Guide roles={roles} email={ctx.email} onClose={closeSheet} onPrivacy={() => setSheet('privacy')} />}
       {sheet === 'privacy' && <Privacy onClose={closeSheet} />}
-      <nav className="bottom-nav" aria-label="Sezioni" style={{ gridTemplateColumns: `repeat(${tabs.length}, 1fr)` }}>
+      <nav className={"bottom-nav" + (tabs.length > 5 ? " many" : "")} aria-label="Sezioni" style={{ gridTemplateColumns: `repeat(${tabs.length}, 1fr)` }}>
         {tabs.map((t) => (
           <button key={t.id} aria-current={t.id === tab ? 'page' : undefined} className={t.id === tab ? 'sel' : ''} onClick={() => setTab(t.id)}>
             <Icon name={t.icon} size={24} />{t.label}
