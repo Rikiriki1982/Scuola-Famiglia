@@ -61,7 +61,7 @@ export default function Join({ token, onDone }: { token: string; onDone: () => v
         {info && !sent && (
           <form onSubmit={send}>
             <h3>Entra in {info.class_name}</h3>
-            <p className="lsub">{info.school_name}. Compila e invia: la maestra controlla e ti approva. Poi ricevi un'email per entrare.</p>
+            <p className="lsub">{info.school_name}. Compila e invia. La maestra controlla e ti approva: solo dopo ricevi l'email per entrare.</p>
             <div className="lfield">
               <label htmlFor="j-email">La tua email</label>
               <div className="input-wrap"><span className="iic"><Icon name="mail" size={20} /></span>
@@ -105,7 +105,7 @@ export default function Join({ token, onDone }: { token: string; onDone: () => v
         {info && sent && (
           <>
             <h3>Richiesta inviata 🎉</h3>
-            <p className="lsub">Quando la maestra ti approva ricevi un'email a <b>{email}</b>. Apri il link nella mail e scegli la tua password. Se non arriva, guarda nello spam.</p>
+            <p className="lsub">Ora la richiesta deve essere <b>approvata dalla maestra</b>: l'email non arriva subito, ma solo dopo l'approvazione. La riceverai a <b>{email}</b>: apri il link nella mail e scegli la tua password. Se non la trovi, guarda nello spam.</p>
             <div className="install-steps">
               <h4>📲 Intanto metti l'app sul telefono</h4>
               <InstallHint />
