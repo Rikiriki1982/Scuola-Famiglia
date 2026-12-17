@@ -181,7 +181,7 @@ function Home({ session }: { session: Session }) {
     <div className="app">
       {preview && (
         <div className="preview-bar">
-          <span>Stai guardando come <b>{ROLE_INFO[preview].label}</b> · sola lettura</span>
+          <span>Stai guardando come <b>{ROLE_INFO[preview].label}</b> · sola lettura. Per provare davvero entra con l'account di prova.</span>
           <button onClick={() => { setPreview(null); setTab('class'); }}>Torna alla tua vista</button>
         </div>
       )}
@@ -267,7 +267,7 @@ function RepCard({ ctx, preview, onOpen }: { ctx: Ctx; preview: boolean; onOpen:
   useEffect(() => {
     const seen = localStorage.getItem('staffSeen:' + ctx.classId) ?? '1970-01-01';
     supabase.from('staff_messages').select('id', { count: 'exact', head: true }).eq('class_id', ctx.classId).neq('author_id', ctx.userId).gt('created_at', seen)
-      .then(({ count }) => setN(preview ? 2 : count ?? 0));
+      .then(({ count }) => setN(count ?? 0));
   }, [ctx.classId, ctx.userId, preview]);
   return (
     <button className="rep-card" onClick={onOpen}>
