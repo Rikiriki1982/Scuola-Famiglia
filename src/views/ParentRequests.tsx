@@ -39,6 +39,11 @@ export default function ParentRequests({ ctx }: { ctx: Ctx }) {
   const { requests, responses, loading, reload } = useRequests(ctx.classId, false);
   const open = requests.filter((r) => isOpen(r));
   const past = requests.filter((r) => !isOpen(r));
+  const [focus] = useState(() => { const f = sessionStorage.getItem('focusRequest'); sessionStorage.removeItem('focusRequest'); return f; });
+  useEffect(() => {
+    if (focus && !loading) document.getElementById('req-' + focus)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }, [focus, loading]);
+  const card = (r: Req) => <div key={r.id} id={'req-' + r.id} className={focus === r.id ? 'focus-wrap' : undefined}><RequestCard r={r} responses={responses} ctx={ctx} onChange={reload} /></div>;
   const todo = open.filter((r) => ctx.myChildren.some((c) => !responses.some((x) => x.request_id === r.id && x.child_id === c.id && x.user_id === ctx.userId))).length;
 
   if (loading) return <p className="sub">Caricamento…</p>;
@@ -51,10 +56,10 @@ export default function ParentRequests({ ctx }: { ctx: Ctx }) {
       <ParentNotices ctx={ctx} />
       <div className="sec-head"><h3>Da fare</h3>{todo > 0 && <span className="count">{todo} ★</span>}</div>
       {open.length === 0 && <Empty icon="check" title="Tutto fatto!" text="Non ci sono richieste a cui rispondere. Ti avvisiamo quando ne arriva una." />}
-      {open.map((r) => <RequestCard key={r.id} r={r} responses={responses} ctx={ctx} onChange={reload} />)}
+      {open.map(card)}
       <Upcoming ctx={ctx} />
       {past.length > 0 && <div className="sec-head"><h3>Chiuse</h3></div>}
-      {past.map((r) => <RequestCard key={r.id} r={r} responses={responses} ctx={ctx} onChange={reload} />)}
+      {past.map(card)}
     </>
   );
 }

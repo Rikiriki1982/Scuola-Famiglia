@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import { Icon } from '../Icon';
 import type { CalEvent, Ctx } from '../lib/types';
 import { day, dayNum, monthShort } from '../lib/format';
 import { readCopy, saveCopy } from '../lib/offline';
@@ -8,6 +9,10 @@ import Meetings from './Meetings';
 
 export default function Calendar({ ctx }: { ctx: Ctx }) {
   const [events, setEvents] = useState<CalEvent[]>([]);
+  const openReq = (id: string) => {
+    sessionStorage.setItem('focusRequest', id);
+    window.dispatchEvent(new CustomEvent('goto', { detail: staff ? 'manage' : 'requests' }));
+  };
   const [focus] = useState(() => { const f = sessionStorage.getItem('focusEvent'); sessionStorage.removeItem('focusEvent'); return f; });
   useEffect(() => {
     if (focus && events.some((e) => e.id === focus)) document.getElementById('ev-' + focus)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -66,7 +71,8 @@ export default function Calendar({ ctx }: { ctx: Ctx }) {
       {events.map((e) => {
         const st = e.request_id ? status.get(e.request_id) : undefined;
         return (
-          <div key={e.id} id={'ev-' + e.id} className={'card' + (focus === e.id ? ' focus-card' : '')} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 }}>
+          <div key={e.id} id={'ev-' + e.id} className={'card' + (focus === e.id ? ' focus-card' : '') + (e.request_id ? ' clickable' : '')} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 }}
+            {...(e.request_id ? { role: 'button', tabIndex: 0, 'aria-label': `Apri la richiesta ${e.title}`, onClick: () => openReq(e.request_id!), onKeyDown: (k: React.KeyboardEvent) => { if (k.key === 'Enter') openReq(e.request_id!); } } : {})}>
             <div className="date-box"><div className="m">{monthShort(e.starts_on)}</div><div className="d">{dayNum(e.starts_on)}</div></div>
             <div className="grow" style={{ minWidth: 0 }}>
               <div className={e.cancelled ? 'cancelled' : ''} style={{ fontWeight: 600 }}>{e.title}</div>
@@ -77,6 +83,7 @@ export default function Calendar({ ctx }: { ctx: Ctx }) {
               {e.cancelled ? <span className="tag grey">Annullato</span>
                 : st && <span className={'tag' + (st === 'Risposta mancante' ? ' warn' : '')}>{st}</span>}
             </div>
+            {e.request_id && <span className="chev" aria-hidden="true"><Icon name="chev" size={20} /></span>}
           </div>
         );
       })}

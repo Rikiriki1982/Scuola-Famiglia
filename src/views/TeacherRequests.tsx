@@ -14,7 +14,7 @@ import { TeacherNotices } from './FamilyNotices';
 export default function TeacherRequests({ ctx }: { ctx: Ctx }) {
   const { requests, responses, reload } = useRequests(ctx.classId, true);
   const [children, setChildren] = useState<Child[]>([]);
-  const [mode, setMode] = useState<'list' | 'new' | 'compose' | string>('list');
+  const [mode, setMode] = useState<'list' | 'new' | 'compose' | string>(() => { const f = sessionStorage.getItem('focusRequest'); sessionStorage.removeItem('focusRequest'); return f || 'list'; });
   const [sent, setSent] = useState('');
 
   useEffect(() => {

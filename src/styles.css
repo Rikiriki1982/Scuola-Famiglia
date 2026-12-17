@@ -507,3 +507,5 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
 }
 .focus-card { outline: 3px solid var(--coral, #F2705E); outline-offset: 2px; }
 button.card.req-card { text-align: left; width: 100%; font: inherit; color: inherit; cursor: pointer; }
+.card.clickable { cursor: pointer; }
+.focus-wrap > .card { outline: 3px solid #F2705E; outline-offset: 2px; }
