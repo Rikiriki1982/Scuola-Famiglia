@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import type { Child, Ctx, Role } from '../lib/types';
+import { InviteLink, JoinRequests } from './JoinAdmin';
 
 const ROLE_LABEL: Record<Role, string> = { teacher: 'Maestra', rep: 'Rappresentante', parent: 'Genitore', admin: 'Supervisore' };
 
@@ -47,6 +48,8 @@ export default function ClassAdmin({ ctx }: { ctx: Ctx }) {
 
   return (
     <>
+      <JoinRequests ctx={ctx} kids={kids} onChange={() => { load(); ctx.refreshClass(); }} />
+      <InviteLink ctx={ctx} />
       <section className="card">
         <h2>Bambini ({kids.length})</h2>
         <p className="sub">Bastano nome e iniziale del cognome. Nessun altro dato del bambino.</p>

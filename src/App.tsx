@@ -4,6 +4,7 @@ import { supabase } from './lib/supabase';
 import type { Child, Ctx, Role } from './lib/types';
 import { Icon, type IconName } from './Icon';
 import Login, { NEEDS_PASSWORD, SetPassword } from './views/Login';
+import Join from './views/Join';
 import InstallHint from './InstallHint';
 import Shell from './Shell';
 import ParentRequests from './views/ParentRequests';
@@ -39,6 +40,8 @@ type Tab = { id: string; label: string; icon: IconName };
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
+  const [joinToken, setJoinToken] = useState(() => new URLSearchParams(window.location.search).get('invito'));
+  const leaveJoin = () => { window.history.replaceState(null, '', '/'); setJoinToken(null); };
 
   useEffect(() => {
     // Arrivo dal link della mail di primo accesso o password dimenticata: dopo l'accesso chiede la password
@@ -55,6 +58,7 @@ export default function App() {
   }, []);
 
   if (!ready) return <Shell>{null}</Shell>;
+  if (joinToken) return <Shell><Join token={joinToken} onDone={leaveJoin} /></Shell>;
   return <Shell>{session ? <AfterLogin session={session} /> : <Login />}</Shell>;
 }
 
@@ -212,8 +216,8 @@ function Home({ session }: { session: Session }) {
         {tab === 'questions' && <StaffAssistant ctx={ctx} />}
         {tab === 'staff' && <StaffChat ctx={ctx} />}
         {tab === 'news' && <NewsTabs ctx={ctx} />}
-        {tab === 'class' && roles.has('admin') && <><div className="section-label">Supervisione</div><Supervisor ctx={ctx} /></>}
         {tab === 'class' && (roles.has('teacher') || roles.has('admin')) && <><div className="section-label">Classe</div><ClassAdmin ctx={ctx} /></>}
+        {tab === 'class' && roles.has('admin') && <><div className="section-label">Supervisione</div><Supervisor ctx={ctx} /></>}
         {tab === 'class' && (
           <section className="card">
             <h2>Il mio account</h2>
