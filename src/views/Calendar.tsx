@@ -4,6 +4,7 @@ import type { CalEvent, Ctx } from '../lib/types';
 import { day, dayNum, monthShort } from '../lib/format';
 import { readCopy, saveCopy } from '../lib/offline';
 import Empty from '../Empty';
+import Meetings from './Meetings';
 
 export default function Calendar({ ctx }: { ctx: Ctx }) {
   const [events, setEvents] = useState<CalEvent[]>([]);
@@ -54,6 +55,7 @@ export default function Calendar({ ctx }: { ctx: Ctx }) {
 
   return (
     <>
+      <Meetings ctx={ctx} />
       <p className="sub">Gli eventi arrivano da soli dalle richieste della maestra e dal calendario della scuola.</p>
       {offline > 0 && <div className="notice">Sei senza rete: stai vedendo il calendario com'era il {new Date(offline).toLocaleString('it-IT', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}.</div>}
       {events.length === 0 && <Empty icon="calendar" title="Nessun evento in programma" text="Gite, riunioni e feste compariranno qui da sole." />}

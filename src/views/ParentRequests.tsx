@@ -7,6 +7,7 @@ import { AttachmentLink } from '../Attachment';
 import { Icon } from '../Icon';
 import { KIND_ICON } from './TeacherRequests';
 import Empty from '../Empty';
+import { ParentNotices } from './FamilyNotices';
 
 export function useRequests(classId: string, staff: boolean) {
   const [requests, setRequests] = useState<Req[]>([]);
@@ -47,6 +48,7 @@ export default function ParentRequests({ ctx }: { ctx: Ctx }) {
 
   return (
     <>
+      <ParentNotices ctx={ctx} />
       <div className="sec-head"><h3>Da fare</h3>{todo > 0 && <span className="count">{todo} ★</span>}</div>
       {open.length === 0 && <Empty icon="check" title="Tutto fatto!" text="Non ci sono richieste a cui rispondere. Ti avvisiamo quando ne arriva una." />}
       {open.map((r) => <RequestCard key={r.id} r={r} responses={responses} ctx={ctx} onChange={reload} />)}

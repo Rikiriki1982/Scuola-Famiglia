@@ -18,6 +18,7 @@ import Supervisor from './views/Supervisor';
 import Guide from './views/Guide';
 import Privacy from './views/Privacy';
 import Teach from './views/Teach';
+import Board from './views/Board';
 import { clearCopies } from './lib/offline';
 import { disablePush, enablePush, pushState, type PushState } from './lib/push';
 
@@ -210,7 +211,7 @@ function Home({ session }: { session: Session }) {
         {tab === 'assistant' && <Assistant ctx={ctx} />}
         {tab === 'questions' && <StaffAssistant ctx={ctx} />}
         {tab === 'staff' && <StaffChat ctx={ctx} />}
-        {tab === 'news' && <Announcements ctx={ctx} />}
+        {tab === 'news' && <NewsTabs ctx={ctx} />}
         {tab === 'class' && roles.has('admin') && <><div className="section-label">Supervisione</div><Supervisor ctx={ctx} /></>}
         {tab === 'class' && (roles.has('teacher') || roles.has('admin')) && <><div className="section-label">Classe</div><ClassAdmin ctx={ctx} /></>}
         {tab === 'class' && (
@@ -325,5 +326,18 @@ function PushToggle({ userId }: { userId: string }) {
         </button>
       )}
     </div>
+  );
+}
+
+function NewsTabs({ ctx }: { ctx: Ctx }) {
+  const [view, setView] = useState<'news' | 'board'>('news');
+  return (
+    <>
+      <div className="row">
+        <button className={'btn grow' + (view === 'news' ? ' selected' : '')} onClick={() => setView('news')}>Avvisi</button>
+        <button className={'btn grow' + (view === 'board' ? ' selected' : '')} onClick={() => setView('board')}>Bacheca genitori</button>
+      </div>
+      {view === 'news' ? <Announcements ctx={ctx} /> : <Board ctx={ctx} />}
+    </>
   );
 }

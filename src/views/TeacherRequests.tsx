@@ -9,6 +9,7 @@ import { ROUTE_INFO } from '../lib/classify';
 import { AttachmentLink } from '../Attachment';
 import { Icon, type IconName } from '../Icon';
 import Empty from '../Empty';
+import { TeacherNotices } from './FamilyNotices';
 
 export default function TeacherRequests({ ctx }: { ctx: Ctx }) {
   const { requests, responses, reload } = useRequests(ctx.classId, true);
@@ -41,6 +42,7 @@ export default function TeacherRequests({ ctx }: { ctx: Ctx }) {
         ))}
       </div>
       {sent && <div className="notice">✓ {sent}</div>}
+      {ctx.roles.has('teacher') && <TeacherNotices ctx={ctx} />}
       <div className="sec-head"><h3>Richieste inviate</h3></div>
       {requests.length === 0 && <Empty icon="pen" title="Ancora nessuna comunicazione" text="Premi il pulsante giallo qui sopra per mandare la prima." />}
       {requests.map((r) => {

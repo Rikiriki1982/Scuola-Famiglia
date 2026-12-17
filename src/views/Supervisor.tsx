@@ -85,6 +85,7 @@ export default function Supervisor({ ctx }: { ctx: Ctx }) {
       </section>
 
       <BackupCard ctx={ctx} />
+      <YearEnd ctx={ctx} />
 
       <section className="card">
         <h2>Passaggio di consegne</h2>
@@ -171,6 +172,40 @@ function BackupCard({ ctx }: { ctx: Ctx }) {
       <p className="sub">Scarica sul tuo computer una copia di tutti i dati della classe. Conservala in un posto sicuro: contiene dati delle famiglie.</p>
       {old && <div className="notice">{last ? 'L\'ultima copia ha più di una settimana.' : 'Non hai ancora fatto una copia.'} Ti consigliamo una copia ogni settimana.</div>}
       <button className="btn" disabled={busy} onClick={download}>{busy ? 'Preparo la copia…' : 'Scarica la copia dei dati'}</button>
+    </section>
+  );
+}
+
+function YearEnd({ ctx }: { ctx: Ctx }) {
+  const [open, setOpen] = useState(false);
+  const [word, setWord] = useState('');
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  const purge = async () => {
+    setBusy(true); setMsg('');
+    // Prima i file (PDF e foto), poi i dati
+    const files: string[] = [];
+    for (const dir of [ctx.classId, ctx.classId + '/bacheca']) {
+      const { data } = await supabase.storage.from('allegati').list(dir, { limit: 1000 });
+      (data ?? []).filter((f) => f.id).forEach((f) => files.push(dir + '/' + f.name));
+    }
+    if (files.length) await supabase.storage.from('allegati').remove(files);
+    const { error } = await supabase.rpc('purge_class_year', { p_class: ctx.classId });
+    setBusy(false);
+    if (error) { setMsg('Non riuscito: ' + error.message); return; }
+    setOpen(false); setWord(''); setMsg('✓ Dati dell\'anno cancellati.'); ctx.refreshClass();
+  };
+  return (
+    <section className="card danger-card">
+      <h2>Fine anno: cancella i dati</h2>
+      <p className="sub">Cancella per sempre comunicazioni, risposte, eventi, avvisi, messaggi, domande, colloqui, bacheca, allegati e foto della classe. Restano bambini, famiglie e quello che sa l'assistente, per ripartire a settembre. Prima scarica la copia dei dati.</p>
+      {msg && <div className="notice">{msg}</div>}
+      {!open ? <button className="btn no" onClick={() => setOpen(true)}>Cancella i dati dell'anno…</button> : (
+        <>
+          <label className="field">Per confermare scrivi CANCELLA<input className="input" value={word} onChange={(e) => setWord(e.target.value)} autoComplete="off" /></label>
+          <div className="row"><button className="btn no grow" disabled={word !== 'CANCELLA' || busy} onClick={purge}>{busy ? 'Cancello…' : 'Cancella per sempre'}</button><button className="btn" onClick={() => { setOpen(false); setWord(''); }}>Annulla</button></div>
+        </>
+      )}
     </section>
   );
 }
