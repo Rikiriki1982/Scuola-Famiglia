@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Role } from '../lib/types';
 import { SetPassword } from './Login';
+import Help from './Help';
 
 type Step = [string, string, string];
 
@@ -65,14 +66,15 @@ export function guideRole(roles: Set<Role>): Role {
   return 'parent';
 }
 
-export default function Guide({ roles, email, onClose, onPrivacy }: { roles: Set<Role>; email?: string; onClose: () => void; onPrivacy: () => void }) {
+export default function Guide({ roles, email, onClose, onPrivacy, tabs = [], onGo }: { roles: Set<Role>; email?: string; onClose: () => void; onPrivacy: () => void; tabs?: string[]; onGo?: (tab: string) => void }) {
   const [pw, setPw] = useState<'' | 'open' | 'done'>('');
   const list: Role[] = (['teacher', 'admin', 'rep', 'parent'] as Role[]).filter((r) => roles.has(r));
   if (!list.length) list.push('parent');
   return (
     <div className="sheet" role="dialog" aria-modal="true" aria-label="Come funziona">
       <div className="sheet-inner">
-        <div className="between"><h1>Come funziona</h1><button className="btn" onClick={onClose}>Ho capito</button></div>
+        <div className="between"><h1>Come funziona</h1><button className="btn" onClick={onClose}>Chiudi</button></div>
+        {onGo && <Help roles={roles} tabs={tabs} onGo={onGo} />}
         {list.map((r) => {
           const g = GUIDES[r];
           return (

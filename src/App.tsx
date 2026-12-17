@@ -232,7 +232,7 @@ function Home({ session }: { session: Session }) {
         )}
         {tab === 'class' && !staffRole && <ChangePassword />}
       </main></div>
-      {sheet === 'guide' && <Guide roles={roles} email={ctx.email} onClose={closeSheet} onPrivacy={() => setSheet('privacy')} />}
+      {sheet === 'guide' && <Guide roles={roles} email={ctx.email} onClose={closeSheet} onPrivacy={() => setSheet('privacy')} tabs={tabs.map((x) => x.id)} onGo={(t) => { closeSheet(); setTab(t); }} />}
       {sheet === 'privacy' && <Privacy onClose={closeSheet} />}
       <nav className="bottom-nav" aria-label="Sezioni" style={{ gridTemplateColumns: `repeat(${tabs.length}, 1fr)` }}>
         {tabs.map((t) => (

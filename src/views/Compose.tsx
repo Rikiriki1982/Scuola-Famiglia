@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import Mic, { append } from '../Mic';
 import { supabase } from '../lib/supabase';
 import type { Ctx } from '../lib/types';
 import { classify, ROUTE_INFO, type Proposal, type Route } from '../lib/classify';
@@ -80,6 +81,7 @@ export default function Compose({ ctx, onDone, onManual }: { ctx: Ctx; onDone: (
         <div className="between"><h2>Cosa vuoi comunicare?</h2><button className="btn link" onClick={() => onDone('')}>Chiudi</button></div>
         <textarea className="input" rows={6} autoFocus value={text} onChange={(e) => setText(e.target.value)}
           placeholder={'Scrivi o incolla qui il messaggio.\nEs. "Il 12 marzo andiamo al museo di scienze, partenza ore 8:30. Autorizzazioni entro il 5 marzo."'} />
+        <Mic onText={(t) => setText((v) => append(v, t))} />
         <input ref={input} type="file" accept="application/pdf" hidden onChange={(e) => pick(e.target.files?.[0])} />
         {file
           ? <div className="between attach-row"><span>📄 {file.name}</span><button className="btn link" onClick={() => { setFile(null); setPdfBody(''); }}>Togli</button></div>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import Mic, { append } from '../Mic';
 import { supabase } from '../lib/supabase';
 import type { Ctx } from '../lib/types';
 import { api } from '../lib/api';
@@ -176,7 +177,8 @@ export default function Teach({ ctx }: { ctx: Ctx }) {
         <section className="card compose">
           <div className="between"><h2>Cosa deve sapere?</h2><button className="btn link" onClick={reset}>Chiudi</button></div>
           <textarea className="input" rows={5} autoFocus value={text} onChange={(e) => setText(e.target.value)}
-            placeholder={'Scrivi anche in modo veloce.\nEs. "da gennaio il venerdì escono alle 12:30"'} />
+            placeholder={'Scrivi o detta, anche in modo veloce.\nEs. "da gennaio il venerdì escono alle 12:30"'} />
+          <Mic onText={(t) => setText((v) => append(v, t))} />
           <button className="btn primary big" disabled={busy || !text.trim()} onClick={analyze}>{busy ? 'Controllo cosa sa già…' : 'Avanti'}</button>
         </section>
       )}

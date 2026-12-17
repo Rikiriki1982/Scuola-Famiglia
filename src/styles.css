@@ -466,3 +466,12 @@ h1, h2, h3, h4, .head-txt h2, .req-main h4, .todo-body h4, .sec-head h3, .big-ct
 .join-req { border-top: 1px solid var(--line); padding: 12px 0; display: grid; gap: 8px; }
 .join-req:first-of-type { border-top: 0; }
 a.btn { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+
+/* Dettatura e aiuto */
+.mic-btn { gap: 8px; }
+.mic-btn.on { background: #FDE3DE; border-color: var(--accent); color: #B23A28; animation: micpulse 1.2s ease-in-out infinite; }
+@keyframes micpulse { 50% { box-shadow: 0 0 0 6px rgba(242,112,94,.18); } }
+@media (prefers-reduced-motion: reduce) { .mic-btn.on { animation: none; } }
+.help-card .row { margin-top: 8px; }
+.help-answer { background: var(--soft); border-radius: 14px; padding: 12px 14px; margin-top: 12px; white-space: pre-line; }
+.help-quick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }

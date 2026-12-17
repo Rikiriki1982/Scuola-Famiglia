@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import Mic, { append } from '../Mic';
 import { supabase } from '../lib/supabase';
 import type { Ctx, Question } from '../lib/types';
 import { api } from '../lib/api';
@@ -109,6 +110,7 @@ export default function Assistant({ ctx }: { ctx: Ctx }) {
         <label className="field">La tua domanda
           <textarea className="input" rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder="Es. a che ora parte il pullman per la gita?" />
         </label>
+        <Mic onText={(t) => setText((v) => append(v, t))} label="Detta la domanda" />
         <label className="row sub"><input type="checkbox" checked={personal} onChange={(e) => setPersonal(e.target.checked)} /> Riguarda solo mio figlio (salute, comportamento): mandala direttamente alla maestra</label>
         <button className="btn primary" disabled={busy || !text.trim()}>{busy ? 'Cerco la risposta…' : 'Chiedi'}</button>
       </form>
