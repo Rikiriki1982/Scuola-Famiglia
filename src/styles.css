@@ -478,3 +478,30 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
 .install-steps { background: #fff; border: 2px solid #E8DFCF; border-radius: 18px; padding: 14px 16px; margin: 6px 0 14px; text-align: left; }
 .install-steps h4 { margin: 0 0 8px; font-size: 17px; color: var(--navy); }
 .install-steps p { margin: 8px 0; font-size: 15.5px; }
+
+/* Elenchi persone e bambini */
+.ptable { display: grid; }
+.prow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 11px 0; border-top: 1px solid var(--line); }
+.prow:first-child { border-top: 0; }
+.pmain { flex: 1 1 200px; min-width: 0; display: grid; gap: 2px; }
+.pmain .sub { overflow-wrap: anywhere; }
+.pactions { display: flex; flex-wrap: wrap; gap: 6px; }
+.role-list { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+.btn.small { min-height: 40px; padding: 6px 12px; font-size: 15px; }
+.btn.danger { background: #C4442F; border-color: #C4442F; color: #fff; }
+.confirm-row { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: #FDECE8; border-radius: 12px; padding: 10px 12px; }
+.confirm-row span { flex: 1 1 220px; font-weight: 700; }
+.admin-grid, .admin-col, .sup-grid { display: flex; flex-direction: column; gap: 12px; }
+
+/* Pannello largo su computer (Famiglie di maestra e supervisore) */
+@media (min-width: 1100px) {
+  .wide-admin .stage { grid-template-columns: minmax(0, 1fr); max-width: none; padding: 20px 24px; }
+  .wide-admin .intro { display: none; }
+  .wide-admin .phone { width: min(1480px, 100%); height: calc(100dvh - 40px); border-radius: 28px; padding: 0; }
+  .wide-admin .frame { border-radius: 28px; }
+  .wide-admin .notch { display: none; }
+  .wide-admin .main { padding: 10px 28px 30px; }
+  .wide-admin .admin-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: 16px; }
+  .wide-admin .sup-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: 16px; }
+  .wide-admin .bottom-nav { justify-content: center; gap: 24px; }
+}

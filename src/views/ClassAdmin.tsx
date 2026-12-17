@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import type { Child, Ctx, Role } from '../lib/types';
 import { InviteLink, JoinRequests } from './JoinAdmin';
+import { ChildrenTable, PeopleTable, usePeople } from './People';
 
 const ROLE_LABEL: Record<Role, string> = { teacher: 'Maestra', rep: 'Rappresentante', parent: 'Genitore', admin: 'Supervisore' };
 
@@ -18,6 +19,9 @@ export default function ClassAdmin({ ctx }: { ctx: Ctx }) {
   const [role, setRole] = useState<Role>('parent');
   const [child, setChild] = useState('');
   const [msg, setMsg] = useState('');
+  const [ver, setVer] = useState(0);
+  const people = usePeople(ctx, ver);
+  const changed = () => { load(); setVer((v) => v + 1); ctx.refreshClass(); };
 
   const load = async () => {
     const [{ data: k }, { data: i }, { data: m }] = await Promise.all([
@@ -47,59 +51,57 @@ export default function ClassAdmin({ ctx }: { ctx: Ctx }) {
   const guardiansOf = (id: string) => invs.filter((i) => i.child_id === id).map((i) => i.email);
 
   return (
-    <>
-      <JoinRequests ctx={ctx} kids={kids} onChange={() => { load(); ctx.refreshClass(); }} />
-      <InviteLink ctx={ctx} />
-      <section className="card">
-        <h2>Bambini ({kids.length})</h2>
-        <p className="sub">Bastano nome e iniziale del cognome. Nessun altro dato del bambino.</p>
-        {kids.map((k) => (
-          <div key={k.id} className="between"><span>{k.first_name} {k.last_initial}</span><span className="sub">{guardiansOf(k.id).join(', ') || 'nessun genitore invitato'}</span></div>
-        ))}
-        <form className="row" onSubmit={addChild}>
-          <input className="input grow" required aria-label="Nome" placeholder="Nome" value={name} onChange={(e) => setName(e.target.value)} />
-          <input className="input" style={{ width: 70 }} aria-label="Iniziale cognome" placeholder="R." value={initial} onChange={(e) => setInitial(e.target.value)} />
-          <button className="btn primary">Aggiungi</button>
-        </form>
-      </section>
-
-      <form className="card" onSubmit={invite}>
-        <h2>Invita un genitore o il rappresentante</h2>
-        <label className="field">Email<input className="input" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></label>
-        <div className="grid2">
-          <label className="field">Ruolo
-            <select className="input" value={role} onChange={(e) => setRole(e.target.value as Role)}>
-              {(['parent', 'rep'] as Role[]).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
-            </select>
-          </label>
-          {role === 'parent' && (
-            <label className="field">Genitore di
-              <select className="input" value={child} required onChange={(e) => setChild(e.target.value)}>
-                <option value="">Scegli…</option>
-                {kids.map((k) => <option key={k.id} value={k.id}>{k.first_name} {k.last_initial}</option>)}
+    <div className="admin-grid">
+      <div className="admin-col">
+        <JoinRequests ctx={ctx} kids={kids} onChange={changed} />
+        <InviteLink ctx={ctx} />
+        <form className="card" onSubmit={invite}>
+          <h2>Invita per email</h2>
+          <label className="field">Email<input className="input" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></label>
+          <div className="grid2">
+            <label className="field">Ruolo
+              <select className="input" value={role} onChange={(e) => setRole(e.target.value as Role)}>
+                {(['parent', 'rep'] as Role[]).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
               </select>
             </label>
-          )}
-        </div>
-        <p className="sub">Il rappresentante va invitato due volte: come Genitore del proprio figlio e come Rappresentante.</p>
-        {msg && <div className="notice">{msg}</div>}
-        <button className="btn primary">Invita</button>
-      </form>
-
-      <section className="card">
-        <h2>Persone nella classe</h2>
-        <table className="list">
-          <thead><tr><th>Persona</th><th>Ruolo</th></tr></thead>
-          <tbody>
-            {members.map((m) => (
-              <tr key={m.user_id + m.role}><td>{m.profiles?.full_name || m.profiles?.email}</td><td>{ROLE_LABEL[m.role]}</td></tr>
-            ))}
+            {role === 'parent' && (
+              <label className="field">Genitore di
+                <select className="input" value={child} required onChange={(e) => setChild(e.target.value)}>
+                  <option value="">Scegli…</option>
+                  {kids.map((k) => <option key={k.id} value={k.id}>{k.first_name} {k.last_initial}</option>)}
+                </select>
+              </label>
+            )}
+          </div>
+          <p className="sub">Di solito basta il link di invito. Il rappresentante lo nomini anche dall'elenco delle persone.</p>
+          {msg && <div className="notice">{msg}</div>}
+          <button className="btn primary">Invita</button>
+        </form>
+      </div>
+      <div className="admin-col">
+        <ChildrenTable ctx={ctx} kids={kids} people={people} onChange={changed} />
+        {!ctx.readOnly && (
+          <form className="card" onSubmit={addChild}>
+            <h2>Aggiungi un bambino a mano</h2>
+            <div className="row">
+              <input className="input grow" required aria-label="Nome" placeholder="Nome" value={name} onChange={(e) => setName(e.target.value)} />
+              <input className="input" style={{ width: 70 }} aria-label="Iniziale cognome" placeholder="R." value={initial} onChange={(e) => setInitial(e.target.value)} />
+              <button className="btn primary">Aggiungi</button>
+            </div>
+          </form>
+        )}
+      </div>
+      <div className="admin-col">
+        <PeopleTable ctx={ctx} people={people} isAdmin={ctx.roles.has('admin')} onChange={changed} />
+        {invs.some((i) => !i.claimed_at) && (
+          <section className="card">
+            <h2>Invitati, non ancora entrati</h2>
             {invs.filter((i) => !i.claimed_at).map((i) => (
-              <tr key={i.id}><td>{i.email}</td><td className="sub">{ROLE_LABEL[i.role]} · invitato, non ancora entrato</td></tr>
+              <div key={i.id} className="between"><span>{i.email}</span><span className="sub">{ROLE_LABEL[i.role]}</span></div>
             ))}
-          </tbody>
-        </table>
-      </section>
-    </>
+          </section>
+        )}
+      </div>
+    </div>
   );
 }

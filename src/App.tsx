@@ -149,6 +149,12 @@ function Home({ session }: { session: Session }) {
   useEffect(() => { if (tabs.length && tab !== 'class' && !tabs.find((x) => x.id === tab)) setTab(tabs[0].id); }, [tabs, tab]);
 
   const refreshClass = useCallback(() => setVersion((v) => v + 1), []);
+  // Su computer, Famiglie per maestra e supervisore usa tutto lo schermo
+  const wideStaff = roles.has('teacher') || roles.has('admin');
+  useEffect(() => {
+    document.documentElement.classList.toggle('wide-admin', tab === 'class' && wideStaff && !preview);
+    return () => document.documentElement.classList.remove('wide-admin');
+  }, [tab, wideStaff, preview]);
 
   if (members === null) return null;
 
@@ -217,7 +223,7 @@ function Home({ session }: { session: Session }) {
         {tab === 'staff' && <StaffChat ctx={ctx} />}
         {tab === 'news' && <NewsTabs ctx={ctx} />}
         {tab === 'class' && (roles.has('teacher') || roles.has('admin')) && <><div className="section-label">Classe</div><ClassAdmin ctx={ctx} /></>}
-        {tab === 'class' && roles.has('admin') && <><div className="section-label">Supervisione</div><Supervisor ctx={ctx} /></>}
+        {tab === 'class' && roles.has('admin') && <><div className="section-label">Supervisione</div><div className="sup-grid"><Supervisor ctx={ctx} /></div></>}
         {tab === 'class' && (
           <section className="card">
             <h2>Il mio account</h2>
