@@ -4,7 +4,8 @@ import type { CalEvent, Ctx, Req, Resp } from '../lib/types';
 import { KIND_LABEL } from '../lib/types';
 import { dateTime, isOpen, longDay, dayNum } from '../lib/format';
 import { AttachmentLink } from '../Attachment';
-import { ROUTE_INFO } from '../lib/classify';
+import { Icon } from '../Icon';
+import { KIND_ICON } from './TeacherRequests';
 
 export function useRequests(classId: string, staff: boolean) {
   const [requests, setRequests] = useState<Req[]>([]);
@@ -45,11 +46,11 @@ export default function ParentRequests({ ctx }: { ctx: Ctx }) {
 
   return (
     <>
-      <div className="section-label">Da fare{todo > 0 && <span className="count-badge">{todo} ★</span>}</div>
+      <div className="sec-head"><h3>Da fare</h3>{todo > 0 && <span className="count">{todo} ★</span>}</div>
       {open.length === 0 && <p className="sub">Nessuna richiesta aperta. Tutto fatto!</p>}
       {open.map((r) => <RequestCard key={r.id} r={r} responses={responses} ctx={ctx} onChange={reload} />)}
       <Upcoming ctx={ctx} />
-      {past.length > 0 && <div className="section-label">Chiuse</div>}
+      {past.length > 0 && <div className="sec-head"><h3>Chiuse</h3></div>}
       {past.map((r) => <RequestCard key={r.id} r={r} responses={responses} ctx={ctx} onChange={reload} />)}
     </>
   );
@@ -74,46 +75,50 @@ function RequestCard({ r, responses, ctx, onChange }: { r: Req; responses: Resp[
   }));
 
   return (
-    <section className={'card' + (openNow ? ' todo' : '')}>
-      <div className={openNow ? 'todo-head' : ''} style={openNow ? undefined : { display: 'contents' }}>
-      {openNow && <div className={'todo-art' + (r.kind === 'gita' ? '' : ' other k-' + r.kind)} aria-hidden="true">{r.kind === 'gita' ? '' : ROUTE_INFO[r.kind].emoji}</div>}
-      <div style={openNow ? { display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 } : { display: 'contents' }}>
-      <div className="between">
-        <span className={'tag k-' + r.kind}>{ROUTE_INFO[r.kind].emoji} {KIND_LABEL[r.kind]}</span>
-        <span className="sub">
-          {r.status === 'cancelled' ? 'Annullata' : openNow ? '' : 'Chiusa'}
-        </span>
-      </div>
-      <h2 className={r.status === 'cancelled' ? 'cancelled' : ''}>{r.title}</h2>
-      {(r.event_date || r.description) && (
-        <div className="sub" style={{ whiteSpace: 'pre-line' }}>
-          {r.event_date && <>{longDay(r.event_date)}{r.event_time ? ', ' + r.event_time : ''}{r.description ? ' · ' : ''}</>}
-          {r.description}
+    <section className={'card todo-card' + (openNow ? '' : ' past')}>
+      {openNow && (
+        <div className={'todo-top k-' + r.kind}>
+          <i className="tp1" /><i className="tp2" />
+          {r.kind === 'gita' ? <img src="/img/bus-carta.webp" alt="" width={560} height={408} /> : <span className="todo-ic"><Icon name={KIND_ICON[r.kind]} size={40} /></span>}
+          {r.deadline && <span className="deadline">Scadenza: {dateTime(r.deadline)}</span>}
         </div>
       )}
-      {openNow && r.deadline && <span className="deadline" style={{ alignSelf: 'flex-start' }}>Rispondi entro {dateTime(r.deadline)}</span>}
-      </div>
-      </div>
-      <AttachmentLink path={r.attachment_path} name={r.attachment_name} />
+      <div className="todo-body">
+        <div className="kicker"><Icon name={KIND_ICON[r.kind]} size={17} /> {KIND_LABEL[r.kind]}{r.status === 'cancelled' ? ' · annullata' : !openNow ? ' · chiusa' : ''}</div>
+        <h4 className={r.status === 'cancelled' ? 'cancelled' : ''}>{r.title}</h4>
+        {r.description && <p className="desc" style={{ whiteSpace: 'pre-line' }}>{r.description}</p>}
+        {r.event_date && <div className="meta"><span><Icon name="calendar" size={17} /> {longDay(r.event_date)}{r.event_time ? ' · ' + r.event_time : ''}</span></div>}
+        <AttachmentLink path={r.attachment_path} name={r.attachment_name} />
 
       {ctx.myChildren.map((child) => {
         const myResp = mine.find((x) => x.child_id === child.id && x.user_id === ctx.userId);
         const otherGuardian = mine.find((x) => x.child_id === child.id && x.user_id !== ctx.userId);
+        const chosen = r.request_options.find((o) => o.id === myResp?.option_id);
+        const negative = chosen ? /^non\b|^no\b/i.test(chosen.label) : false;
         return (
-          <div key={child.id} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {ctx.myChildren.length > 1 && <b>{child.first_name}</b>}
+          <div key={child.id}>
+            {ctx.myChildren.length > 1 && <b style={{ display: 'block', marginTop: 12 }}>{child.first_name}</b>}
             {textOnly ? (
               <TextAnswer disabled={!openNow} initial={myResp?.text_answer ?? ''} onSave={(t) => answer(child.id, null, t)} />
+            ) : chosen ? (
+              <div className={'answered ' + (negative ? 'no' : 'yes')}>
+                <Icon name={negative ? 'x' : 'check'} size={20} stroke={3} /> {chosen.label}
+                {openNow && <button className="change" onClick={() => answer(child.id, null)}>Cambia</button>}
+              </div>
             ) : (
-              <div className="row wrap">
-                {r.request_options.map((o) => (
-                  <button key={o.id} className={'btn grow answer' + (/^non\b|^no\b/i.test(o.label) ? ' no' : ' yes') + (myResp?.option_id === o.id ? ' selected' : myResp ? ' dim' : '')}
-                    disabled={!openNow} onClick={() => answer(child.id, o.id)}>{myResp?.option_id === o.id ? '✓ ' : ''}{o.label}</button>
-                ))}
+              <div className={'answer-row' + (r.request_options.length === 1 ? ' single' : r.request_options.length > 2 ? ' many' : '')}>
+                {r.request_options.map((o) => {
+                  const no = /^non\b|^no\b/i.test(o.label);
+                  return (
+                    <button key={o.id} className={no ? 'btn-no' : 'btn-yes'} disabled={!openNow} onClick={() => answer(child.id, o.id)}>
+                      <Icon name={no ? 'x' : 'check'} size={19} stroke={2.6} /> {o.label}
+                    </button>
+                  );
+                })}
               </div>
             )}
             {r.require_both_guardians && (
-              <div className="sub">
+              <div className="todo-note" style={{ marginTop: 8 }}>
                 Servono entrambi i genitori: {myResp ? 'tu hai risposto' : 'manca la tua risposta'},
                 {' '}{otherGuardian ? 'l\'altro genitore ha risposto' : 'manca l\'altro genitore'}.
               </div>
@@ -141,7 +146,8 @@ function RequestCard({ r, responses, ctx, onChange }: { r: Req; responses: Resp[
             </details>
           </>
         )}
-      {openNow && <div className="sub" style={{ textAlign: 'center' }}>Puoi cambiare la risposta fino alla scadenza.</div>}
+      {openNow && <p className="todo-note">Potrai modificare la scelta entro la scadenza.</p>}
+      </div>
     </section>
   );
 }
@@ -158,11 +164,14 @@ function Upcoming({ ctx }: { ctx: Ctx }) {
   const wd = (iso: string) => new Intl.DateTimeFormat('it-IT', { weekday: 'short' }).format(new Date(iso + 'T12:00:00')).replace('.', '');
   return (
     <>
-      <div className="section-label">Prossimi giorni</div>
-      {events.map((e) => (
-        <div key={e.id} className="card" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: '10px 14px' }}>
-          <div className="date-box"><div className="m">{wd(e.starts_on)}</div><div className="d">{dayNum(e.starts_on)}</div></div>
-          <div className="grow"><b>{e.title}</b>{e.event_time && <div className="sub">ore {e.event_time}</div>}</div>
+      <div className="sec-head"><h3>Prossimi giorni</h3></div>
+      {events.map((e, i) => (
+        <div key={e.id} className="card">
+          <div className="day-row">
+            <div className={'date-box c' + (i % 3)}><small>{wd(e.starts_on).toUpperCase()}</small><b>{dayNum(e.starts_on)}</b></div>
+            <div className="req-main"><h4>{e.title}</h4>{e.event_time && <p>ore {e.event_time}</p>}</div>
+            <span className="chev"><Icon name="chev" size={20} /></span>
+          </div>
         </div>
       ))}
     </>

@@ -5,6 +5,7 @@ import type { Child, Ctx, Role } from './lib/types';
 import { Icon, type IconName } from './Icon';
 import Login, { NEEDS_PASSWORD, SetPassword } from './views/Login';
 import InstallHint from './InstallHint';
+import Shell from './Shell';
 import ParentRequests from './views/ParentRequests';
 import Calendar from './views/Calendar';
 import Assistant from './views/Assistant';
@@ -39,16 +40,15 @@ export default function App() {
     return () => data.subscription.unsubscribe();
   }, []);
 
-  if (!ready) return null;
-  if (!session) return <Login />;
-  return <AfterLogin session={session} />;
+  if (!ready) return <Shell>{null}</Shell>;
+  return <Shell>{session ? <AfterLogin session={session} /> : <Login />}</Shell>;
 }
 
 function AfterLogin({ session }: { session: Session }) {
   const [needs, setNeeds] = useState(() => localStorage.getItem(NEEDS_PASSWORD) === '1');
   if (needs) {
     return (
-      <div className="app"><div className="main" style={{ paddingTop: 40 }}>
+      <div className="app scroll"><div className="main" style={{ paddingTop: 40 }}>
         <h1>Benvenuto!</h1>
         <p className="sub">Hai confermato l'email <b>{session.user.email}</b>. Ultimo passo:</p>
         <SetPassword onDone={() => setNeeds(false)} />
@@ -109,14 +109,15 @@ function Home({ session }: { session: Session }) {
   const tabs: Tab[] = useMemo(() => {
     const t: Tab[] = [];
     const staff = roles.has('teacher') || roles.has('admin');
-    if (staff) t.push({ id: 'manage', label: 'Comunica', icon: 'send' });
-    else t.push({ id: 'requests', label: 'Richieste', icon: 'check' });
+    if (staff) t.push({ id: 'manage', label: 'Home', icon: 'home' });
+    else t.push({ id: 'requests', label: 'Home', icon: 'home' });
     t.push({ id: 'calendar', label: 'Calendario', icon: 'calendar' });
-    if (roles.has('teacher')) t.push({ id: 'questions', label: 'Assistente', icon: 'help' });
-    if (roles.has('parent') && !staff) t.push({ id: 'assistant', label: 'Assistente', icon: 'chat' });
+    if (roles.has('teacher')) t.push({ id: 'questions', label: 'Assistente', icon: 'star' });
+    if (roles.has('parent') && !staff) t.push({ id: 'assistant', label: 'Assistente', icon: 'star' });
     if (roles.has('teacher') || roles.has('rep')) t.push({ id: 'staff', label: roles.has('rep') ? 'Maestre' : 'Messaggi', icon: 'chat' });
-    t.push({ id: 'news', label: 'Avvisi', icon: 'bell' });
-    if (staff) t.push({ id: 'class', label: roles.has('admin') ? 'Gestione' : 'Classe', icon: 'users' });
+    t.push({ id: 'news', label: 'Avvisi', icon: 'mega' });
+    if (staff) t.push({ id: 'class', label: 'Famiglie', icon: 'users' });
+    else t.push({ id: 'class', label: 'Profilo', icon: 'user' });
     return t;
   }, [roles]);
 
@@ -128,7 +129,7 @@ function Home({ session }: { session: Session }) {
 
   if (!current) {
     return (
-      <div className="app"><div className="main" style={{ paddingTop: 40 }}>
+      <div className="app scroll"><div className="main" style={{ paddingTop: 40 }}>
         <div className="card">
           <h2>Non sei ancora in una classe</h2>
           <p>Chiedi alla maestra o alla segreteria di invitarti con l'indirizzo <b>{session.user.email}</b>. Poi ricarica questa pagina.</p>
@@ -155,25 +156,21 @@ function Home({ session }: { session: Session }) {
 
   return (
     <div className="app">
-      <header className="top">
-        <div className="row" style={{ gap: 12, minWidth: 0 }}>
-          <div className={'avatar' + (staffRole ? '' : ' parent')} aria-hidden="true">{initials}</div>
-          <div style={{ minWidth: 0 }}>
-            <div className="hello">Ciao{first ? ', ' + first : ''}! <span className="star">★</span></div>
-            <div className="sub">{current.name} · {who}{children.length ? ' di ' + children.map((c) => c.first_name).join(', ') : ''}<span className="online" /></div>
-          </div>
+      <header className="app-head">
+        <div className={'avatar ' + (staffRole ? 'teacher' : 'parent')} aria-hidden="true">{initials}<i className="dot" /></div>
+        <div className="head-txt">
+          <h2>Ciao, {first || (staffRole ? 'maestra' : 'famiglia')}! <span className="star">★</span></h2>
+          <p><span className="gdot" />{current.name} · {who}{children.length ? ' di ' + children.map((c) => c.first_name).join(', ') : ''}</p>
         </div>
-        <div className="row">
-          {classes.length > 1 && (
-            <select className="input" aria-label="Classe" value={current.id} onChange={(e) => setClassId(e.target.value)} style={{ width: 'auto' }}>
-              {classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
-          )}
-          <button className="icon-btn" aria-label="Come funziona" onClick={() => setSheet('guide')}>?</button>
-          <button className="btn link" onClick={() => supabase.auth.signOut()}>Esci</button>
-        </div>
+        {classes.length > 1 && (
+          <select className="input" aria-label="Classe" value={current.id} onChange={(e) => setClassId(e.target.value)} style={{ width: 'auto', minHeight: 40 }}>
+            {classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        )}
+        <button className="bell" aria-label="Come funziona" onClick={() => setSheet('guide')}><Icon name="help" size={22} /></button>
+        <button className="bell" aria-label="Profilo e uscita" onClick={() => setTab('class')}><Icon name="user" size={22} /></button>
       </header>
-      <main className="main">
+      <div className="scroll"><main className="main">
         <InstallHint />
         {!isHome && <h1 className="page-title">{title}</h1>}
         {tab === 'requests' && <ParentRequests ctx={ctx} />}
@@ -185,17 +182,27 @@ function Home({ session }: { session: Session }) {
         {tab === 'news' && <Announcements ctx={ctx} />}
         {tab === 'class' && roles.has('admin') && <><div className="section-label">Supervisione</div><Supervisor ctx={ctx} /></>}
         {tab === 'class' && (roles.has('teacher') || roles.has('admin')) && <><div className="section-label">Classe</div><ClassAdmin ctx={ctx} /></>}
-      </main>
+        {tab === 'class' && (
+          <section className="card">
+            <h2>Il mio account</h2>
+            <div className="sub">Entri come <b>{ctx.email}</b>. L'accesso resta attivo su questo telefono finché non esci.</div>
+            <div className="row wrap">
+              <button className="btn" onClick={() => setSheet('guide')}>Come funziona</button>
+              <button className="btn" onClick={() => setSheet('privacy')}>Privacy</button>
+              <button className="btn no" onClick={() => supabase.auth.signOut()}>Esci</button>
+            </div>
+          </section>
+        )}
+        {tab === 'class' && !staffRole && <ChangePassword />}
+      </main></div>
       {sheet === 'guide' && <Guide roles={roles} email={ctx.email} onClose={closeSheet} onPrivacy={() => setSheet('privacy')} />}
       {sheet === 'privacy' && <Privacy onClose={closeSheet} />}
-      <nav className="tabs" aria-label="Sezioni">
-        <div className="inner">
-          {tabs.map((t) => (
-            <button key={t.id} aria-current={t.id === tab ? 'page' : undefined} onClick={() => setTab(t.id)}>
-              <Icon name={t.icon} />{t.label}
-            </button>
-          ))}
-        </div>
+      <nav className="bottom-nav" aria-label="Sezioni" style={{ gridTemplateColumns: `repeat(${tabs.length}, 1fr)` }}>
+        {tabs.map((t) => (
+          <button key={t.id} aria-current={t.id === tab ? 'page' : undefined} className={t.id === tab ? 'sel' : ''} onClick={() => setTab(t.id)}>
+            <Icon name={t.icon} size={24} />{t.label}
+          </button>
+        ))}
       </nav>
     </div>
   );
@@ -212,4 +219,10 @@ function StaffAssistant({ ctx }: { ctx: Ctx }) {
       {view === 'teach' ? <Teach ctx={ctx} /> : <TeacherQuestions ctx={ctx} />}
     </>
   );
+}
+
+function ChangePassword() {
+  const [done, setDone] = useState(false);
+  if (done) return <div className="notice">✓ Password cambiata.</div>;
+  return <SetPassword title="Cambia password" onDone={() => setDone(true)} />;
 }

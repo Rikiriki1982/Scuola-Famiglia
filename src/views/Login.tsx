@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { supabase } from '../lib/supabase';
 import Privacy from './Privacy';
 import InstallHint from '../InstallHint';
+import { Icon } from '../Icon';
 
 export const NEEDS_PASSWORD = 'needsPassword';
 
@@ -15,6 +16,7 @@ export default function Login() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [privacy, setPrivacy] = useState(false);
+  const [show, setShow] = useState(false);
 
   const go = (m: Mode) => { setMode(m); setError(''); };
 
@@ -51,53 +53,76 @@ export default function Login() {
   };
 
   return (
-    <div className="login">
-      <div className="login-head">
-        <img src="/img/logo-carta.webp" alt="" width={150} height={113} />
-        <div className="wordmark">Classe</div>
-        <p>Scuola e famiglie, più vicini.</p>
+    <div className="login scroll">
+      <div className="login-hero">
+        <div className="paper-hills" aria-hidden="true"><i className="sun" /><i className="cloud" /><i className="h1" /><i className="h2" /></div>
+        <img className="login-logo" src="/img/logo-classe.webp" alt="Classe" width={520} height={475} />
+        <p className="login-tag">Scuola e famiglie, più vicini.</p>
       </div>
-      <div className="login-sheet">
-      <div className="main">
-
+      <div className="login-body">
         {mode === 'login' && (
-          <form className="card" onSubmit={login}>
-            <label className="field">Email<input className="input" type="email" required autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
-            <label className="field">Password<input className="input" type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} /></label>
-            {error && <div className="error">{error}</div>}
-            <button className="btn primary big" disabled={busy}>{busy ? 'Accesso…' : 'Entra ➜'}</button>
-            <button type="button" className="btn link" style={{ alignSelf: 'center' }} onClick={() => go('email')}>Primo accesso o password dimenticata?</button>
-          </form>
+          <>
+            <h3>Bentornati!</h3>
+            <p className="lsub">Accedi per restare in contatto<br />con la scuola del tuo bambino.</p>
+            <form onSubmit={login}>
+              <div className="lfield">
+                <label htmlFor="email">Email</label>
+                <div className="input-wrap"><span className="iic"><Icon name="mail" size={20} /></span>
+                  <input id="email" type="email" required autoComplete="username" placeholder="nome@esempio.it" value={email} onChange={(e) => setEmail(e.target.value)} />
+                </div>
+              </div>
+              <div className="lfield">
+                <label htmlFor="password">Password</label>
+                <div className="input-wrap"><span className="iic"><Icon name="lock" size={20} /></span>
+                  <input id="password" type={show ? 'text' : 'password'} required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+                  <button type="button" className="eye-btn" aria-label={show ? 'Nascondi la password' : 'Mostra la password'} onClick={() => setShow(!show)}><Icon name={show ? 'eyeOff' : 'eye'} size={21} /></button>
+                </div>
+              </div>
+              <div className="login-row">
+                <span className="check"><Icon name="check" size={18} /> Resti collegato</span>
+                <button type="button" className="llink" onClick={() => go('email')}>Password dimenticata?</button>
+              </div>
+              {error && <div className="error" style={{ marginBottom: 12 }}>{error}</div>}
+              <button className="btn-cta btn-block" disabled={busy}>{busy ? 'Accesso…' : 'Accedi'} <Icon name="send" size={20} /></button>
+            </form>
+            <p className="login-alt">Primo accesso?<br /><button type="button" className="llink" onClick={() => go('email')}>Ricevi il codice per entrare</button></p>
+          </>
         )}
 
         {mode === 'email' && (
-          <form className="card" onSubmit={sendCode}>
-            <h2>Ricevi un codice</h2>
-            <p className="sub">Scrivi l'email con cui la scuola ti ha invitato. Ti mandiamo un codice: poi scegli la tua password.</p>
-            <label className="field">Email<input className="input" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
-            {error && <div className="error">{error}</div>}
-            <button className="btn primary big" disabled={busy}>{busy ? 'Invio…' : 'Mandami il codice'}</button>
-            <button type="button" className="btn link" style={{ alignSelf: 'center' }} onClick={() => go('login')}>← Torna all'accesso</button>
+          <form onSubmit={sendCode}>
+            <h3>Ricevi un codice</h3>
+            <p className="lsub">Scrivi l'email con cui la scuola ti ha invitato. Ti mandiamo un codice: poi scegli la tua password.</p>
+            <div className="lfield">
+              <label htmlFor="email2">Email</label>
+              <div className="input-wrap"><span className="iic"><Icon name="mail" size={20} /></span>
+                <input id="email2" type="email" required autoComplete="email" placeholder="nome@esempio.it" value={email} onChange={(e) => setEmail(e.target.value)} />
+              </div>
+            </div>
+            {error && <div className="error" style={{ marginBottom: 12 }}>{error}</div>}
+            <button className="btn-cta btn-block" disabled={busy}>{busy ? 'Invio…' : 'Mandami il codice'}</button>
+            <p className="login-alt"><button type="button" className="llink" onClick={() => go('login')}>← Torna all'accesso</button></p>
           </form>
         )}
 
         {mode === 'code' && (
-          <form className="card" onSubmit={verify}>
-            <h2>Controlla la posta</h2>
-            <p className="sub">Abbiamo scritto a <b>{email}</b>. Se nella mail c'è un <b>codice</b>, scrivilo qui. Se c'è un <b>link</b>, aprilo: ti porta a scegliere la password. Non arriva? Guarda nella cartella spam e aspetta un paio di minuti.</p>
-            <input className="input code" inputMode="numeric" autoComplete="one-time-code" aria-label="Codice" required
-              value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 8))} placeholder="123456" />
-            {error && <div className="error">{error}</div>}
-            <button className="btn primary big" disabled={busy || code.length < 6}>{busy ? 'Controllo…' : 'Continua'}</button>
-            <button type="button" className="btn link" style={{ alignSelf: 'center' }} onClick={() => { setCode(''); go('email'); }}>Mandami un altro codice</button>
+          <form onSubmit={verify}>
+            <h3>Controlla la posta</h3>
+            <p className="lsub">Abbiamo scritto a <b>{email}</b>. Se nella mail c'è un <b>codice</b>, scrivilo qui. Se c'è un <b>link</b>, aprilo: ti porta a scegliere la password. Non arriva? Guarda nello spam e aspetta un paio di minuti.</p>
+            <div className="lfield"><div className="input-wrap"><span className="iic"><Icon name="lock" size={20} /></span>
+              <input className="code" inputMode="numeric" autoComplete="one-time-code" aria-label="Codice" required
+                value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 8))} placeholder="123456" />
+            </div></div>
+            {error && <div className="error" style={{ marginBottom: 12 }}>{error}</div>}
+            <button className="btn-cta btn-block" disabled={busy || code.length < 6}>{busy ? 'Controllo…' : 'Continua'}</button>
+            <p className="login-alt"><button type="button" className="llink" onClick={() => { setCode(''); go('email'); }}>Mandami un altro codice</button></p>
           </form>
         )}
 
         <InstallHint />
-        <button type="button" className="btn link" style={{ alignSelf: 'center' }} onClick={() => setPrivacy(true)}>Informativa privacy</button>
+        <p className="login-alt" style={{ marginTop: 8 }}><button type="button" className="llink muted" onClick={() => setPrivacy(true)}>Informativa privacy</button></p>
       </div>
-      </div>
-      <div className="login-scene" aria-hidden="true"><span className="login-sun" /><img className="login-kids" src="/img/bambini-carta.webp" alt="" width={779} height={900} /></div>
+      <div className="login-kids-wrap" aria-hidden="true"><i className="hill-a" /><i className="hill-b" /><img src="/img/bambini-carta.webp" alt="" width={642} height={760} /></div>
       {privacy && <Privacy onClose={() => setPrivacy(false)} />}
     </div>
   );

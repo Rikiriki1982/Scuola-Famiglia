@@ -7,6 +7,7 @@ import { useRequests } from './ParentRequests';
 import Compose from './Compose';
 import { ROUTE_INFO } from '../lib/classify';
 import { AttachmentLink } from '../Attachment';
+import { Icon, type IconName } from '../Icon';
 
 export default function TeacherRequests({ ctx }: { ctx: Ctx }) {
   const { requests, responses, reload } = useRequests(ctx.classId, true);
@@ -26,38 +27,39 @@ export default function TeacherRequests({ ctx }: { ctx: Ctx }) {
 
   return (
     <>
-      <button className="hero" onClick={() => { setSent(''); setMode('compose'); }}>
-        <span className="hero-icon" aria-hidden="true">✏️</span>
-        <span><span className="hero-title">Cosa vuoi comunicare?</span><span className="hero-sub">Scrivi, incolla o allega un PDF</span></span>
-        <span className="chev" aria-hidden="true">→</span>
+      <button className="big-cta" onClick={() => { setSent(''); setMode('compose'); }}>
+        <span className="mega" aria-hidden="true"><Icon name="pen" size={26} /></span>
+        <span className="bt">Cosa vuoi comunicare?<small>Scrivi, incolla o allega un PDF</small></span>
+        <span className="go" aria-hidden="true"><Icon name="chev" size={22} stroke={2.6} /></span>
       </button>
-      <div className="quick">
+      <div className="shortcuts">
         {QUICK.map((q) => (
-          <button key={q.kind} onClick={() => { setSent(''); setMode('new:' + q.kind); }}>
-            <span className={'qi k-' + q.kind} aria-hidden="true">{ROUTE_INFO[q.kind].emoji}</span>{q.label}
+          <button key={q.label} className="shortcut" onClick={() => { setSent(''); setMode('new:' + q.kind); }}>
+            <span className={'sic k-' + q.kind} aria-hidden="true"><Icon name={q.icon} size={26} /></span>{q.label}
           </button>
         ))}
       </div>
       {sent && <div className="notice">✓ {sent}</div>}
-      <div className="section-label">Richieste inviate</div>
-      {requests.length === 0 && <p className="sub">Ancora nessuna comunicazione. Premi il pulsante verde per iniziare.</p>}
+      <div className="sec-head"><h3>Richieste inviate</h3></div>
+      {requests.length === 0 && <p className="sub">Ancora nessuna comunicazione. Premi il pulsante giallo per iniziare.</p>}
       {requests.map((r) => {
         const answered = new Set(responses.filter((x) => x.request_id === r.id).map((x) => x.child_id)).size;
         const pct = children.length ? Math.round((answered / children.length) * 100) : 0;
         const live = r.status !== 'draft' && r.status !== 'cancelled';
         return (
-          <button key={r.id} className="card" style={{ textAlign: 'left' }} onClick={() => setMode(r.id)}>
+          <button key={r.id} className="card req-card" onClick={() => setMode(r.id)}>
             <div className="req-row">
-              <span className={'req-ico k-' + r.kind} aria-hidden="true">{ROUTE_INFO[r.kind].emoji}</span>
-              <span className="grow" style={{ minWidth: 0 }}>
-                <span style={{ display: 'block', fontWeight: 800, fontSize: 16 }} className={r.status === 'cancelled' ? 'cancelled' : ''}>{r.title}</span>
-                <span className="sub">{KIND_LABEL[r.kind]} · {statusText(r)}</span>
+              <span className={'req-ic k-' + r.kind} aria-hidden="true"><Icon name={KIND_ICON[r.kind]} size={26} /></span>
+              <span className="req-main">
+                <h4 className={r.status === 'cancelled' ? 'cancelled' : ''}>{r.title}</h4>
+                <p>{r.event_date ? longDay(r.event_date) + ' · ' : ''}{statusText(r)}</p>
+                {live
+                  ? <span className={'pill ' + (answered >= children.length && children.length ? 'green' : 'amber')}><Icon name="check" size={13} stroke={3} /> {answered} su {children.length} risposte</span>
+                  : <span className="pill blue">{r.status === 'draft' ? 'Bozza' : 'Annullata'}</span>}
               </span>
-              {live
-                ? <span className={'chip ' + (answered >= children.length && children.length ? 'ok' : 'wait')}>✓ {answered} su {children.length}</span>
-                : <span className="chip">{r.status === 'draft' ? 'Bozza' : 'Annullata'}</span>}
+              <span className="chev"><Icon name="chev" size={20} /></span>
             </div>
-            {live && <div className="bar" style={{ width: '100%' }}><div style={{ width: pct + '%' }} /></div>}
+            {live && <div className="progress"><i style={{ width: pct + '%' }} /></div>}
           </button>
         );
       })}
@@ -66,9 +68,13 @@ export default function TeacherRequests({ ctx }: { ctx: Ctx }) {
   );
 }
 
-const QUICK: { kind: RequestKind; label: string }[] = [
-  { kind: 'avviso', label: 'Avviso' }, { kind: 'gita', label: 'Gita' }, { kind: 'presenza', label: 'Presenze' }, { kind: 'sondaggio', label: 'Sondaggio' },
+const QUICK: { kind: RequestKind; label: string; icon: IconName }[] = [
+  { kind: 'avviso', label: 'Avviso', icon: 'mega' }, { kind: 'avviso', label: 'Evento', icon: 'calendar' },
+  { kind: 'gita', label: 'Gita', icon: 'bus' }, { kind: 'presenza', label: 'Presenze', icon: 'hand' },
 ];
+export const KIND_ICON: Record<RequestKind, IconName> = {
+  avviso: 'mega', gita: 'bus', presenza: 'hand', sondaggio: 'chart', info: 'lock', personalizzato: 'list',
+};
 
 function statusText(r: Req) {
   if (r.status === 'draft') return 'Bozza';
