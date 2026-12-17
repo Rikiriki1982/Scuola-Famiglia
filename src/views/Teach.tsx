@@ -210,6 +210,7 @@ export default function Teach({ ctx }: { ctx: Ctx }) {
         </section>
       )}
 
+      <MenuWeek ctx={ctx} />
       <div className="section-label">Cosa sa l'assistente ({docs.length})</div>
       {docs.length === 0 && <Empty icon="star" title="L'assistente non sa ancora niente" text="Inizia da orari, cosa portare, mensa, contatti della scuola. Oppure carica un PDF o fai una foto a un foglio." />}
       {docs.map((d) => edit?.id === d.id ? (
@@ -240,4 +241,54 @@ function splitText(t: string, max: number): string[] {
   }
   if (cur) out.push(cur);
   return out.slice(0, 12);
+}
+
+// Menù a rotazione: la maestra dice quale settimana è adesso, l'assistente calcola le altre date
+const ROM = ['I', 'II', 'III', 'IV', 'V', 'VI'];
+function MenuWeek({ ctx }: { ctx: Ctx }) {
+  const [cur, setCur] = useState<{ week: number; weeks: number } | null>(null);
+  const [edit, setEdit] = useState(false);
+  const [week, setWeek] = useState(1);
+  const [weeks, setWeeks] = useState(4);
+  const load = async () => {
+    const { data } = await supabase.from('classes').select('menu_anchor, menu_weeks').eq('id', ctx.classId).single();
+    if (!data?.menu_anchor) { setCur(null); return; }
+    const now = new Date(); const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
+    const anchor = new Date(data.menu_anchor + 'T00:00:00');
+    const n = Math.round((monday.getTime() - anchor.getTime()) / (7 * 864e5));
+    setCur({ week: ((n % data.menu_weeks) + data.menu_weeks) % data.menu_weeks + 1, weeks: data.menu_weeks });
+  };
+  useEffect(() => { load(); }, [ctx.classId]);
+  const save = async () => {
+    await supabase.rpc('set_menu_week', { p_class: ctx.classId, p_week: week, p_weeks: weeks });
+    setEdit(false); load();
+  };
+  return (
+    <section className="card">
+      <div className="between">
+        <h2>🍝 Menù a rotazione</h2>
+        {!edit && !ctx.readOnly && <button className="btn small" onClick={() => { setWeek(cur?.week ?? 1); setWeeks(cur?.weeks ?? 4); setEdit(true); }}>{cur ? 'Cambia' : 'Imposta'}</button>}
+      </div>
+      {!edit && (cur
+        ? <p>Questa settimana è la <b>{ROM[cur.week - 1]}</b> di {cur.weeks}. L'assistente calcola da solo le altre date.</p>
+        : <p className="sub">Se il menù della mensa gira su più settimane, dì all'assistente quale settimana è adesso: così risponde a "cosa mangiano oggi?".</p>)}
+      {edit && (
+        <>
+          <div className="row wrap">
+            <label className="field">Questa settimana è la
+              <select className="input" value={week} onChange={(e) => setWeek(+e.target.value)}>
+                {ROM.slice(0, weeks).map((r, i) => <option key={r} value={i + 1}>{r}</option>)}
+              </select>
+            </label>
+            <label className="field">Il menù gira su
+              <select className="input" value={weeks} onChange={(e) => { setWeeks(+e.target.value); setWeek(Math.min(week, +e.target.value)); }}>
+                {[2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{n} settimane</option>)}
+              </select>
+            </label>
+          </div>
+          <div className="row"><button className="btn primary" onClick={save}>Salva</button><button className="btn" onClick={() => setEdit(false)}>Annulla</button></div>
+        </>
+      )}
+    </section>
+  );
 }
