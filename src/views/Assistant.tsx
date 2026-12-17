@@ -32,7 +32,7 @@ export default function Assistant({ ctx }: { ctx: Ctx }) {
   const load = async () => {
     const [{ data: q }, { data: f }] = await Promise.all([
       supabase.from('questions').select('*').eq('class_id', ctx.classId).eq('asked_by', ctx.userId).order('created_at'),
-      supabase.from('faqs').select('id, question, answer').eq('school_id', ctx.schoolId),
+      supabase.from('faqs').select('id, question, answer, class_id, created_at').eq('school_id', ctx.schoolId).order('created_at', { ascending: false }),
     ]);
     setList((q ?? []) as Question[]);
     setFaqs((f ?? []) as Faq[]);
@@ -69,7 +69,7 @@ export default function Assistant({ ctx }: { ctx: Ctx }) {
 
   return (
     <>
-      <p className="sub">L'assistente risponde con le informazioni della classe. Se non basta, la domanda passa alla maestra, che ti risponde qui in privato.</p>
+      <p className="sub">L'assistente risponde con le informazioni della classe. Se non basta, la domanda passa alla maestra, che ti risponde qui.</p>
       {list.map((q) => (
         <div key={q.id} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <div className="bubble me">{q.body}</div>
@@ -94,6 +94,17 @@ export default function Assistant({ ctx }: { ctx: Ctx }) {
           )}
         </div>
       ))}
+      {faqs.length > 0 && (
+        <details className="card">
+          <summary style={{ fontWeight: 800, cursor: 'pointer' }}>Risposte della maestra per tutta la classe ({faqs.length})</summary>
+          {faqs.slice(0, 20).map((f) => (
+            <div key={f.id} style={{ borderTop: '1px solid var(--line)', paddingTop: 10, marginTop: 10 }}>
+              <b>«{f.question}»</b>
+              <div>{f.answer}</div>
+            </div>
+          ))}
+        </details>
+      )}
       <form className="card" onSubmit={ask}>
         <label className="field">La tua domanda
           <textarea className="input" rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder="Es. a che ora parte il pullman per la gita?" />
