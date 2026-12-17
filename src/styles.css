@@ -475,3 +475,6 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
 .help-card .row { margin-top: 8px; }
 .help-answer { background: var(--soft); border-radius: 14px; padding: 12px 14px; margin-top: 12px; white-space: pre-line; }
 .help-quick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.install-steps { background: #fff; border: 2px solid #E8DFCF; border-radius: 18px; padding: 14px 16px; margin: 6px 0 14px; text-align: left; }
+.install-steps h4 { margin: 0 0 8px; font-size: 17px; color: var(--navy); }
+.install-steps p { margin: 8px 0; font-size: 15.5px; }

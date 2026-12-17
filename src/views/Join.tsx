@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { Icon } from '../Icon';
 import Privacy from './Privacy';
+import InstallHint from '../InstallHint';
 
 const ERR: Record<string, string> = {
   link_scaduto: 'Questo link non è più valido. Chiedi alla maestra o al rappresentante quello nuovo.',
@@ -105,6 +106,13 @@ export default function Join({ token, onDone }: { token: string; onDone: () => v
           <>
             <h3>Richiesta inviata 🎉</h3>
             <p className="lsub">Quando la maestra ti approva ricevi un'email a <b>{email}</b>. Apri il link nella mail e scegli la tua password. Se non arriva, guarda nello spam.</p>
+            <div className="install-steps">
+              <h4>📲 Intanto metti l'app sul telefono</h4>
+              <InstallHint />
+              <p><b>Android</b>: in Chrome tocca il menu <b>⋮</b> in alto a destra e poi <b>Installa app</b> (o <b>Aggiungi a schermata Home</b>).</p>
+              <p><b>iPhone</b>: apri questa pagina con <b>Safari</b>, tocca <b>Condividi</b> ⬆️ e poi <b>Aggiungi alla schermata Home</b>.</p>
+              <p>Quando arriva l'email e hai scelto la password, apri l'app dall'icona e accetta le notifiche.</p>
+            </div>
             <p className="lsub">Hai un altro figlio nella stessa classe? Manda un'altra richiesta con la stessa email.</p>
             <button className="btn btn-block" onClick={() => { setSent(false); setFirst(''); setLast(''); }}>Altro figlio</button>
           </>
