@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase';
 import type { Ctx } from '../lib/types';
 import { api } from '../lib/api';
 import { pdfText } from '../lib/attachments';
+import { imageToDataUrl, pdfPagesToImages } from '../lib/images';
 import { dateTime } from '../lib/format';
 import { Icon } from '../Icon';
 import Empty from '../Empty';
@@ -24,6 +25,10 @@ export default function Teach({ ctx }: { ctx: Ctx }) {
   const file = useRef<HTMLInputElement>(null);
   // PDF: il testo viene diviso in parti; ognuna passa dal controllo delle contraddizioni
   const [queue, setQueue] = useState<{ name: string; parts: string[]; i: number } | null>(null);
+  // Foto: testo letto, da controllare prima di andare avanti
+  const photo = useRef<HTMLInputElement>(null);
+  const [read, setRead] = useState<{ name: string; text: string } | null>(null);
+  const [reading, setReading] = useState('');
 
   const load = async () => {
     const { data } = await supabase.from('knowledge_docs').select('id, title, content, updated_at').eq('class_id', ctx.classId).order('title');
@@ -31,7 +36,7 @@ export default function Teach({ ctx }: { ctx: Ctx }) {
   };
   useEffect(() => { load(); }, [ctx.classId]);
 
-  const reset = () => { setOpen(false); setText(''); setP(null); setBusy(false); setQueue(null); };
+  const reset = () => { setOpen(false); setText(''); setP(null); setBusy(false); setQueue(null); setRead(null); setReading(''); };
 
   const check = async (t: string, fallbackTitle?: string) => {
     setBusy(true); setMsg(''); setText(t);
@@ -47,15 +52,50 @@ export default function Teach({ ctx }: { ctx: Ctx }) {
     setBusy(true); setMsg(''); setOpen(true);
     try {
       const t = await pdfText(f, 40);
-      if (t.replace(/\s/g, '').length < 40) {
-        setMsg('Questo PDF sembra una foto o una scansione: non riesco a leggerne il testo. Prova con il PDF originale, oppure scrivi le informazioni a mano.');
-        setBusy(false); setOpen(false); return;
-      }
-      const parts = splitText(t, 3500);
       const name = f.name.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ').slice(0, 50);
-      setQueue({ name, parts, i: 0 });
-      await check(parts[0], parts.length > 1 ? `${name} (1)` : name);
+      if (t.replace(/\s/g, '').length < 40) {
+        // PDF fotografato: leggo le pagine come immagini
+        setBusy(false);
+        await readImages(name, () => pdfPagesToImages(f));
+        return;
+      }
+      await startParts(name, t);
     } catch { setMsg('PDF non leggibile.'); setBusy(false); setOpen(false); }
+  };
+
+  const startParts = async (name: string, t: string) => {
+    const parts = splitText(t, 3500);
+    setQueue({ name, parts, i: 0 });
+    await check(parts[0], parts.length > 1 ? `${name} (1)` : name);
+  };
+
+  const readImages = async (name: string, make: () => Promise<string[]>) => {
+    setMsg(''); setOpen(true); setReading('Leggo il foglio…');
+    try {
+      const imgs = await make();
+      const texts: string[] = [];
+      for (let i = 0; i < imgs.length; i++) {
+        if (imgs.length > 1) setReading(`Leggo la pagina ${i + 1} di ${imgs.length}…`);
+        const r = await api<{ testo: string }>('/api/read-image', { classId: ctx.classId, image: imgs[i] });
+        if (r.testo) texts.push(r.testo);
+      }
+      setReading('');
+      if (!texts.length) { setOpen(false); setMsg('Non riesco a leggere testo in questa foto. Prova con una foto più vicina e dritta, con più luce.'); return; }
+      setRead({ name, text: texts.join('\n\n') });
+    } catch { setReading(''); setOpen(false); setMsg('Lettura non riuscita, riprova tra poco.'); }
+  };
+
+  const fromPhoto = async (f: File | undefined) => {
+    if (!f) return;
+    if (photo.current) photo.current.value = '';
+    const name = 'Foglio del ' + new Date().toLocaleDateString('it-IT', { day: 'numeric', month: 'long' });
+    await readImages(name, async () => [await imageToDataUrl(f)]);
+  };
+
+  const confirmRead = async () => {
+    if (!read) return;
+    const r = read; setRead(null);
+    await startParts(r.name, r.text.trim());
   };
 
   // Dopo aver salvato o saltato una parte del PDF, passa alla successiva
@@ -99,6 +139,7 @@ export default function Teach({ ctx }: { ctx: Ctx }) {
   return (
     <>
       <input ref={file} type="file" accept="application/pdf" hidden onChange={(e) => fromPdf(e.target.files?.[0])} />
+      <input ref={photo} type="file" accept="image/*" hidden onChange={(e) => fromPhoto(e.target.files?.[0])} />
       {!open && (
         <div className="teach-actions">
           <button className="teach-btn write" onClick={() => { setOpen(true); setMsg(''); }}>
@@ -111,13 +152,27 @@ export default function Teach({ ctx }: { ctx: Ctx }) {
             <span className="tb-title">Carica un PDF</span>
             <span className="tb-sub">Menù, regolamento, orari</span>
           </button>
+          <button className="teach-btn photo wide" onClick={() => photo.current?.click()}>
+            <span className="tb-ic" aria-hidden="true"><Icon name="camera" size={26} /></span>
+            <span className="tb-title">Fai una foto</span>
+            <span className="tb-sub">A un avviso o un foglio: leggo io il testo. Fotografa solo il foglio, senza bambini o persone.</span>
+          </button>
         </div>
+      )}
+      {reading && <div className="notice">{reading}</div>}
+      {read && (
+        <section className="card compose">
+          <div className="between"><h2>Ecco cosa ho letto</h2><button className="btn link" onClick={reset}>Annulla</button></div>
+          <p className="sub">Controlla e correggi se serve: la foto non viene salvata, solo questo testo.</p>
+          <textarea className="input" rows={9} value={read.text} onChange={(e) => setRead({ ...read, text: e.target.value })} />
+          <button className="btn primary big" disabled={!read.text.trim()} onClick={confirmRead}>Avanti</button>
+        </section>
       )}
       {msg && <div className="notice">{msg}</div>}
       {busy && !p && queue && <div className="notice">Leggo il PDF e controllo cosa sa già l'assistente…</div>}
       {queue && queue.parts.length > 1 && p && <div className="part-pill">PDF "{queue.name}" · parte {queue.i + 1} di {queue.parts.length}</div>}
 
-      {open && !p && !queue && (
+      {open && !p && !queue && !read && !reading && (
         <section className="card compose">
           <div className="between"><h2>Cosa deve sapere?</h2><button className="btn link" onClick={reset}>Chiudi</button></div>
           <textarea className="input" rows={5} autoFocus value={text} onChange={(e) => setText(e.target.value)}
@@ -154,7 +209,7 @@ export default function Teach({ ctx }: { ctx: Ctx }) {
       )}
 
       <div className="section-label">Cosa sa l'assistente ({docs.length})</div>
-      {docs.length === 0 && <Empty icon="star" title="L'assistente non sa ancora niente" text="Inizia da orari, cosa portare, mensa, contatti della scuola. Oppure carica un PDF." />}
+      {docs.length === 0 && <Empty icon="star" title="L'assistente non sa ancora niente" text="Inizia da orari, cosa portare, mensa, contatti della scuola. Oppure carica un PDF o fai una foto a un foglio." />}
       {docs.map((d) => edit?.id === d.id ? (
         <section key={d.id} className="card">
           <input className="input" aria-label="Titolo" value={edit.title} onChange={(e) => setEdit({ ...edit, title: e.target.value })} />

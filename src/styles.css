@@ -417,3 +417,7 @@ h1, h2, h3, h4, .head-txt h2, .req-main h4, .todo-body h4, .sec-head h3, .big-ct
 :root { color-scheme: light; }
 .btn .role-dot { flex: none; }
 .btn:has(.role-dot) { display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }
+.teach-btn.photo { background: #D3EEDD; }
+.teach-btn.wide { grid-column: 1 / -1; min-height: 0; flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 12px; }
+.teach-btn.wide .tb-ic { margin-bottom: 0; }
+.teach-btn.wide .tb-sub { flex-basis: 100%; }

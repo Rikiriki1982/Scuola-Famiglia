@@ -1,7 +1,8 @@
 export type IconName = 'check' | 'list' | 'calendar' | 'chat' | 'help' | 'bell' | 'users' | 'send' | 'mail' | 'lock' | 'eye' | 'eyeOff'
-  | 'home' | 'mega' | 'bus' | 'hand' | 'chart' | 'pin' | 'clock' | 'chev' | 'x' | 'star' | 'user' | 'pen' | 'file';
+  | 'home' | 'mega' | 'bus' | 'hand' | 'chart' | 'pin' | 'clock' | 'chev' | 'x' | 'star' | 'user' | 'pen' | 'file' | 'camera';
 
 const paths: Record<IconName, string[]> = {
+  camera: ['M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z', 'M12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z'],
   file: ['M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z', 'M14 2v6h6M8 13h8M8 17h5'],
   send: ['M22 2L11 13', 'M22 2l-7 20-4-9-9-4 20-7z'],
   check: ['M20 6L9 17l-5-5'],
