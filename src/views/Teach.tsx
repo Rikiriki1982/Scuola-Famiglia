@@ -30,6 +30,9 @@ export default function Teach({ ctx }: { ctx: Ctx }) {
   const photo = useRef<HTMLInputElement>(null);
   const [read, setRead] = useState<{ name: string; text: string } | null>(null);
   const [reading, setReading] = useState('');
+  // Avvisa anche le famiglie (avviso con notifica)
+  const [notify, setNotify] = useState(false);
+  const [notifyText, setNotifyText] = useState('');
 
   const load = async () => {
     const { data } = await supabase.from('knowledge_docs').select('id, title, content, updated_at, created_by, updated_by').eq('class_id', ctx.classId).order('title');
@@ -42,7 +45,7 @@ export default function Teach({ ctx }: { ctx: Ctx }) {
     ? `Scritto da ${who(d.created_by)}, aggiornato da ${who(d.updated_by)}`
     : `Scritto da ${who(d.created_by ?? d.updated_by)}`;
 
-  const reset = () => { setOpen(false); setText(''); setP(null); setBusy(false); setQueue(null); setRead(null); setReading(''); };
+  const reset = () => { setNotify(false); setNotifyText(''); setOpen(false); setText(''); setP(null); setBusy(false); setQueue(null); setRead(null); setReading(''); };
 
   const check = async (t: string, fallbackTitle?: string) => {
     setBusy(true); setMsg(''); setText(t);
@@ -127,6 +130,12 @@ export default function Teach({ ctx }: { ctx: Ctx }) {
     }
     if (error) { setMsg('Non salvato, riprova.'); setBusy(false); return; }
     if (queue) { await load(); await next(); return; }
+    if (notify && notifyText.trim()) {
+      const { error: nErr } = await supabase.rpc('notify_update', { p_class: ctx.classId, p_title: 'Aggiornamento: ' + p.titolo, p_body: notifyText.trim() });
+      setNotify(false); setNotifyText('');
+      setMsg(nErr ? '✓ L\'assistente lo sa, ma l\'avviso alle famiglie non è partito. Riprova da Avvisi.' : '✓ Fatto: l\'assistente lo sa e le famiglie hanno ricevuto l\'avviso.');
+      reset(); load(); return;
+    }
     setMsg('✓ Fatto: da adesso l\'assistente lo sa.');
     reset(); load();
   };
@@ -197,6 +206,12 @@ export default function Teach({ ctx }: { ctx: Ctx }) {
               <div className="conflict"><div className="sub">Prima</div><div>{p.prima || p.attuale}</div></div>
               <div className="conflict new"><div className="sub">Ora</div><div>{p.ora || text}</div></div>
               <label className="field">Scheda aggiornata<textarea className="input" rows={5} value={p.testo} onChange={(e) => setP({ ...p, testo: e.target.value })} /></label>
+              {!queue && (
+                <div className="notify-box">
+                  <label className="consent"><input type="checkbox" checked={notify} onChange={(e) => { setNotify(e.target.checked); if (e.target.checked && !notifyText) setNotifyText((p.ora || text).trim()); }} /><span>📣 <b>Avvisa anche le famiglie</b>: arriva come avviso, con notifica sul telefono.</span></label>
+                  {notify && <textarea className="input" rows={3} aria-label="Testo dell'avviso" value={notifyText} onChange={(e) => setNotifyText(e.target.value)} />}
+                </div>
+              )}
               <div className="row wrap">
                 <button className="btn primary grow" disabled={busy} onClick={() => save('update')}>Aggiorna</button>
                 <button className="btn grow" disabled={busy} onClick={() => save('both')}>Tieni tutte e due</button>
@@ -208,6 +223,12 @@ export default function Teach({ ctx }: { ctx: Ctx }) {
               <p className="sub">{p.senza_ia ? 'Lo salvo come nuova scheda: puoi sistemare titolo e testo.' : p.azione === 'aggiungi' ? `Lo aggiungo alla scheda "${p.titolo}" che c'era già.` : 'È un argomento nuovo: creo una scheda.'}</p>
               <label className="field">Titolo<input className="input" value={p.titolo} onChange={(e) => setP({ ...p, titolo: e.target.value })} /></label>
               <label className="field">Testo<textarea className="input" rows={6} value={p.testo} onChange={(e) => setP({ ...p, testo: e.target.value })} /></label>
+              {!queue && (
+                <div className="notify-box">
+                  <label className="consent"><input type="checkbox" checked={notify} onChange={(e) => { setNotify(e.target.checked); if (e.target.checked && !notifyText) setNotifyText((p.ora || text).trim()); }} /><span>📣 <b>Avvisa anche le famiglie</b>: arriva come avviso, con notifica sul telefono.</span></label>
+                  {notify && <textarea className="input" rows={3} aria-label="Testo dell'avviso" value={notifyText} onChange={(e) => setNotifyText(e.target.value)} />}
+                </div>
+              )}
               <button className="btn primary big" disabled={busy} onClick={() => save('update')}>Salva</button>
               {queue && <button className="btn link" disabled={busy} onClick={next}>Salta questa parte</button>}
             </>

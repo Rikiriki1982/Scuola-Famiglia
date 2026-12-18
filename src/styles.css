@@ -553,3 +553,5 @@ button.card.ap-banner > span[aria-hidden] { font-size: 26px; }
 .role-dot.admin { background: #E9B949; } .role-dot.teacher { background: #4C74C9; }
 .look-as .role-grid .btn { width: 100%; min-width: 0; padding-left: 12px; padding-right: 12px; overflow: hidden; }
 .look-as .role-grid { grid-template-columns: 1fr; }
+.notify-box { background: #FFF6DC; border-radius: 14px; padding: 10px 12px; margin: 6px 0 10px; display: flex; flex-direction: column; gap: 8px; }
+.notify-box .consent { margin: 0; }
