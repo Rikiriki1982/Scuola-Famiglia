@@ -17,7 +17,7 @@ export default function ClassAdmin({ ctx }: { ctx: Ctx }) {
   const [initial, setInitial] = useState('');
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<Role>('parent');
-  const [child, setChild] = useState('');
+  const [sending, setSending] = useState(false);
   const [msg, setMsg] = useState('');
   const [ver, setVer] = useState(0);
   const people = usePeople(ctx, ver);
@@ -41,11 +41,16 @@ export default function ClassAdmin({ ctx }: { ctx: Ctx }) {
 
   const invite = async (e: React.FormEvent) => {
     e.preventDefault();
-    const { error } = await supabase.from('invitations').insert({
-      class_id: ctx.classId, email: email.trim().toLowerCase(), role, child_id: role === 'parent' && child ? child : null, created_by: ctx.userId,
-    });
-    setMsg(error ? 'Invito non salvato.' : `Fatto. Manda a ${email.trim()} l'indirizzo ${window.location.origin}. Al primo accesso tocca "Primo accesso o password dimenticata", riceve un codice e sceglie la password.`);
-    setEmail(''); setChild(''); load(); ctx.refreshClass();
+    const to = email.trim().toLowerCase();
+    setSending(true); setMsg('');
+    const { error } = await supabase.from('invitations').insert({ class_id: ctx.classId, email: to, role, child_id: null, created_by: ctx.userId });
+    if (error) { setSending(false); setMsg('Invito non salvato. Forse questa email è già invitata.'); return; }
+    const { error: mailErr } = await supabase.auth.signInWithOtp({ email: to, options: { shouldCreateUser: true, emailRedirectTo: window.location.origin + '/?imposta-password=1' } });
+    setSending(false);
+    setMsg(mailErr
+      ? `Invito salvato, ma l'email non è partita (troppe email in un'ora). Riprova più tardi oppure di' a ${to} di aprire ${window.location.origin} e toccare "Primo accesso".`
+      : `Fatto: a ${to} arriva ora un'email da "Scuola Comunicazioni" con il codice per entrare. Al primo accesso scriverà lui il nome del figlio.`);
+    setEmail(''); load(); ctx.refreshClass();
   };
 
   const guardiansOf = (id: string) => invs.filter((i) => i.child_id === id).map((i) => i.email);
@@ -58,24 +63,16 @@ export default function ClassAdmin({ ctx }: { ctx: Ctx }) {
         <form className="card" onSubmit={invite}>
           <h2>Invita per email</h2>
           <label className="field">Email<input className="input" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></label>
-          <div className="grid2">
-            <label className="field">Ruolo
-              <select className="input" value={role} onChange={(e) => setRole(e.target.value as Role)}>
-                {(['parent', 'rep'] as Role[]).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
-              </select>
-            </label>
-            {role === 'parent' && (
-              <label className="field">Genitore di
-                <select className="input" value={child} required onChange={(e) => setChild(e.target.value)}>
-                  <option value="">Scegli…</option>
-                  {kids.map((k) => <option key={k.id} value={k.id}>{k.first_name} {k.last_initial}</option>)}
-                </select>
-              </label>
-            )}
+          <div className="field">Ruolo
+            <div className="row wrap">
+              {(['parent', 'rep'] as Role[]).map((r) => (
+                <button type="button" key={r} className={'chip-btn' + (role === r ? ' on' : '')} aria-pressed={role === r} onClick={() => setRole(r)}>{ROLE_LABEL[r]}</button>
+              ))}
+            </div>
           </div>
-          <p className="sub">Di solito basta il link di invito. Il rappresentante lo nomini anche dall'elenco delle persone.</p>
+          <p className="sub">Gli arriva subito l'email con il codice. Il nome del figlio lo scrive lui al primo accesso.</p>
           {msg && <div className="notice">{msg}</div>}
-          <button className="btn primary">Invita</button>
+          <button className="btn primary" disabled={sending}>{sending ? 'Invio…' : 'Invita'}</button>
         </form>
       </div>
       <div className="admin-col">

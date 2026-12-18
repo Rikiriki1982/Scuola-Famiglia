@@ -1,3 +1,4 @@
+import ClaimChild from './ClaimChild';
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import type { CalEvent, Ctx, Req, Resp } from '../lib/types';
@@ -48,7 +49,9 @@ export default function ParentRequests({ ctx }: { ctx: Ctx }) {
 
   if (loading) return <p className="sub">Caricamento…</p>;
   if (!ctx.myChildren.length) {
-    return <div className="card"><p>Il tuo account non è ancora collegato a un bambino della classe. Chiedi alla maestra di collegarlo.</p></div>;
+    return ctx.readOnly
+      ? <div className="card"><p>Questo account non è ancora collegato a un bambino della classe.</p></div>
+      : <ClaimChild ctx={ctx} />;
   }
 
   return (

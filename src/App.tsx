@@ -86,6 +86,7 @@ function Home({ session }: { session: Session }) {
   const [tab, setTab] = useState<string>('');
   const [preview, setPreview] = useState<'parent' | 'rep' | null>(null);
   const [version, setVersion] = useState(0);
+  const [grants, setGrants] = useState<string[]>([]);
   const [sheet, setSheet] = useState<'' | 'guide' | 'privacy'>(() => (localStorage.getItem('guideSeen') ? '' : 'guide'));
   const closeSheet = () => { localStorage.setItem('guideSeen', '1'); setSheet(''); };
 
@@ -107,11 +108,13 @@ function Home({ session }: { session: Session }) {
     if (!current) return;
     localStorage.setItem('classId', current.id);
     (async () => {
-      const [{ data: g }, { data: kids }, { data: mem }] = await Promise.all([
+      const [{ data: g }, { data: kids }, { data: mem }, { data: gr }] = await Promise.all([
         supabase.from('guardians').select('child_id').eq('user_id', userId),
         supabase.from('children').select('*').eq('class_id', current.id).order('first_name'),
         supabase.from('class_members').select('user_id, profiles(full_name, email)').eq('class_id', current.id),
+        supabase.from('class_grants').select('perm').eq('class_id', current.id).eq('user_id', userId),
       ]);
+      setGrants((gr ?? []).map((x: any) => x.perm));
       const mine = new Set((g ?? []).map((x) => x.child_id));
       setChildren(((kids ?? []) as Child[]).filter((k) => mine.has(k.id)));
       setClassKids(((kids ?? []) as Child[]).slice(0, 1));
@@ -182,6 +185,7 @@ function Home({ session }: { session: Session }) {
   const ctx: Ctx = {
     userId, email: session.user.email ?? '', classId: current.id, className: current.name, schoolId: current.school_id,
     roles, myChildren: preview ? classKids : children, names, refreshClass, readOnly: !!preview,
+    canTeach: !preview && (roles.has('teacher') || roles.has('admin') || grants.includes('teach')),
     previewAs: (r) => { setPreview(r); setTab(''); },
   };
   const mainRole = roles.has('teacher') ? 'teacher' : roles.has('admin') ? 'admin' : roles.has('rep') ? 'rep' : 'parent';
@@ -224,7 +228,7 @@ function Home({ session }: { session: Session }) {
         {tab === 'requests' && <ParentRequests ctx={ctx} />}
         {tab === 'manage' && <TeacherRequests ctx={ctx} />}
         {tab === 'calendar' && <Calendar ctx={ctx} />}
-        {tab === 'assistant' && <Assistant ctx={ctx} />}
+        {tab === 'assistant' && (ctx.canTeach ? <ParentAssistant ctx={ctx} /> : <Assistant ctx={ctx} />)}
         {tab === 'questions' && <StaffAssistant ctx={ctx} />}
         {tab === 'staff' && <StaffChat ctx={ctx} />}
         {tab === 'news' && <NewsTabs ctx={ctx} />}
@@ -254,6 +258,19 @@ function Home({ session }: { session: Session }) {
         ))}
       </nav>
     </div>
+  );
+}
+
+function ParentAssistant({ ctx }: { ctx: Ctx }) {
+  const [view, setView] = useState<'ask' | 'teach'>('ask');
+  return (
+    <>
+      <div className="row">
+        <button className={'btn grow' + (view === 'ask' ? ' selected' : '')} onClick={() => setView('ask')}>Chiedi</button>
+        <button className={'btn grow' + (view === 'teach' ? ' selected' : '')} onClick={() => setView('teach')}>Istruisci</button>
+      </div>
+      {view === 'ask' ? <Assistant ctx={ctx} /> : <Teach ctx={ctx} />}
+    </>
   );
 }
 

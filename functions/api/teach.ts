@@ -1,4 +1,4 @@
-import { chat, isStaff, json, loadKnowledge, tokenOf, type Env } from '../_lib/common';
+import { chat, canTeach, json, loadKnowledge, tokenOf, type Env } from '../_lib/common';
 
 const SYSTEM = `Gestisci le informazioni che l'assistente di una classe usa per rispondere ai genitori.
 Ricevi le SCHEDE esistenti (id, titolo, testo) e una NUOVA INFORMAZIONE scritta in fretta dalla maestra.
@@ -14,7 +14,7 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
   if (!token) return json({ error: 'non autorizzato' }, 401);
   const { classId, text } = (await request.json().catch(() => ({}))) as { classId?: string; text?: string };
   if (!classId || !text || text.length > 4000) return json({ error: 'richiesta non valida' }, 400);
-  if (!(await isStaff(token, classId))) return json({ error: 'solo maestre e supervisore' }, 403);
+  if (!(await canTeach(token, classId))) return json({ error: 'non hai il permesso di istruire' }, 403);
 
   const { docs } = await loadKnowledge(token, classId);
   const list = docs.map((d) => `[id: ${d.id}] ${d.title}\n${d.content}`).join('\n\n') || '(nessuna scheda)';

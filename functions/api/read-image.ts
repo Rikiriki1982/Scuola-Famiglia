@@ -1,5 +1,5 @@
 // Legge il testo di una foto (foglio, avviso, menù) per "Istruisci". La foto non viene salvata.
-import { MODEL, isStaff, json, tokenOf, type Env } from '../_lib/common';
+import { MODEL, canTeach, json, tokenOf, type Env } from '../_lib/common';
 
 const SYSTEM = `Trascrivi in italiano il testo scritto nel foglio della foto (avviso scolastico, menù, orario, regolamento).
 Copia fedelmente date, orari, luoghi, prezzi e regole. Mantieni gli a capo e gli elenchi.
@@ -11,7 +11,7 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
   if (!token) return json({ error: 'non autorizzato' }, 401);
   const { classId, image } = (await request.json().catch(() => ({}))) as { classId?: string; image?: string };
   if (!classId || !image || !/^data:image\/(jpeg|png|webp);base64,/.test(image) || image.length > 3_000_000) return json({ error: 'richiesta non valida' }, 400);
-  if (!(await isStaff(token, classId))) return json({ error: 'solo maestre e supervisore' }, 403);
+  if (!(await canTeach(token, classId))) return json({ error: 'non hai il permesso di istruire' }, 403);
   try {
     const out = await env.AI.run(MODEL, {
       messages: [

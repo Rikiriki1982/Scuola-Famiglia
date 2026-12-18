@@ -12,7 +12,7 @@ const MANUALE: Record<string, string> = {
 [staff] Messaggi: chat privata tra maestre e rappresentante. Le famiglie non la vedono. Il rappresentante può girare il messaggio ai genitori come avviso.
 [news] Avvisi: gli avvisi della classe con le prese visione. "Bacheca genitori": oggetti persi e ritrovati, passaggi, scambi, anche con foto; spariscono dopo 14 giorni; maestre e rappresentante possono togliere un messaggio.
 [class] Famiglie (pulsante persone in alto a destra): "Link di invito per i genitori": Crea link di invito, poi "Condividi su WhatsApp" o Copia messaggio; dura 7 giorni, si può disattivare. "Richieste di accesso": per ogni genitore scegli Nuovo bambino oppure un bambino già in classe (fratelli, secondo genitore), poi Approva: al genitore arriva l'email per entrare. Oppure Rifiuta.
-[class] Famiglie: aggiungere un bambino a mano (nome e iniziale), invitare un genitore o il rappresentante per email (il rappresentante va invitato come Genitore del figlio e come Rappresentante). Elenco persone nella classe.
+[class] Famiglie: aggiungere un bambino a mano (nome e iniziale), invitare per email: scrivi solo l'email e scegli Genitore o Rappresentante, premi Invita e gli arriva subito l'email con il codice; il nome del figlio lo scrive lui al primo accesso e viene collegato da solo. Elenco persone nella classe: Nomina o Togli rappresentante, Togli dalla classe, e (solo supervisore) l'interruttore "Può istruire l'assistente" per dare o togliere a un genitore o al rappresentante il permesso di istruire.
 [class] Supervisione (solo supervisore): cambiare nome della classe, anno scolastico e scuola con "Modifica"; "Guarda come…" genitore o rappresentante (sola lettura); invitare maestre o un altro supervisore; scaricare la copia dei dati; passaggio di consegne ("Lascia il ruolo di supervisore"); a fine anno "Cancella i dati dell'anno" scrivendo CANCELLA.
 [class] Profilo: notifiche sul telefono (attiva o disattiva), informativa privacy, Esci.`,
   genitore: `
@@ -24,6 +24,8 @@ const MANUALE: Record<string, string> = {
 [class] Profilo (in alto a destra): notifiche sul telefono, informativa privacy, Esci.
 [] Entrare: email e password. Prima volta o password dimenticata: "Ricevi il codice per entrare", arriva un codice via email, poi scegli la password. Si resta collegati.
 [] Installare l'app: Android, menu di Chrome "Installa app"; iPhone, in Safari Condividi e "Aggiungi alla schermata Home".
+[requests] Primo accesso dopo un invito per email: l'app chiede "Come si chiama tuo figlio?": scrivi nome e cognome e premi Conferma; con "Ho un altro figlio" aggiungi gli altri.
+[assistant] Se il supervisore ti ha dato il permesso, nella scheda Assistente c'è anche "Istruisci": insegni all'assistente nuove informazioni scrivendo, dettando, con un PDF o una foto. Puoi cancellare solo le schede scritte da te.
 [] Più figli: nella stessa classe ogni figlio è collegato allo stesso account; in classi diverse in alto c'è il menu per cambiare classe.`,
   rappresentante: `
 [staff] Scheda Maestre: chat privata con le maestre. Sotto ogni messaggio della maestra c'è "Gira ai genitori come avviso".

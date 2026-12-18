@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import type { Child, Ctx } from '../lib/types';
 
-export interface Person { user_id: string; email: string; full_name: string; roles: string[]; children: string[]; last_access: string | null }
+export interface Person { user_id: string; email: string; full_name: string; roles: string[]; children: string[]; last_access: string | null; perms?: string[] }
 const ROLE: Record<string, [string, string]> = { teacher: ['Maestra', 'teacher'], admin: ['Supervisore', 'admin'], rep: ['Rappresentante', 'rep'], parent: ['Genitore', 'parent'] };
 const when = (s: string | null) => (s ? new Date(s).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }) : 'mai');
 
@@ -84,6 +84,11 @@ export function PeopleTable({ ctx, people, isAdmin, onChange }: { ctx: Ctx; peop
     if (error) setErr('Non è stato possibile cambiare il rappresentante.'); else onChange();
   };
 
+  const grant = async (p: Person, on: boolean) => {
+    const { error } = await supabase.rpc('set_grant', { p_class: ctx.classId, p_user: p.user_id, p_perm: 'teach', p_on: on });
+    if (error) setErr('Non è stato possibile cambiare il permesso.'); else onChange();
+  };
+
   return (
     <section className="card">
       <h2>Persone nella classe ({people.length})</h2>
@@ -100,6 +105,14 @@ export function PeopleTable({ ctx, people, isAdmin, onChange }: { ctx: Ctx; peop
                 <span className="sub">{p.full_name ? p.email + ' · ' : ''}{p.children.length ? p.children.join(', ') + ' · ' : ''}ultimo accesso {when(p.last_access)}</span>
                 <span className="role-list">{p.roles.map((r) => <span key={r} className={'role-badge ' + (ROLE[r]?.[1] ?? '')}>{ROLE[r]?.[0] ?? r}</span>)}</span>
               </div>
+              {!staff && (
+                <label className={'perm-toggle' + (isAdmin && !ctx.readOnly ? '' : ' off')}>
+                  <input type="checkbox" checked={!!p.perms?.includes('teach')} disabled={!isAdmin || !!ctx.readOnly}
+                    onChange={(e) => grant(p, e.target.checked)} />
+                  <span className="switch" aria-hidden="true" />
+                  <span>Può istruire l'assistente</span>
+                </label>
+              )}
               {ask !== p.user_id && !ctx.readOnly && (
                 <div className="pactions">
                   {p.roles.includes('parent') && (p.roles.includes('rep')

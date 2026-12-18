@@ -35,14 +35,17 @@ export async function loadKnowledge(token: string, classId: string) {
   return { docs, faqs };
 }
 
-export async function isStaff(token: string, classId: string): Promise<boolean> {
-  const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/is_staff`, {
+export async function isStaff(token: string, classId: string, fn = 'is_staff'): Promise<boolean> {
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
     method: 'POST',
     headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${token}`, 'content-type': 'application/json' },
     body: JSON.stringify({ p_class: classId }),
   });
   return r.ok && (await r.json()) === true;
 }
+
+// Maestre, supervisore e chi ha il permesso "istruire"
+export const canTeach = (token: string, classId: string) => isStaff(token, classId, 'can_teach');
 
 // Estrae l'oggetto JSON dalla risposta del modello (toglie eventuale ragionamento <think>).
 export function parseJson(raw: unknown): any {

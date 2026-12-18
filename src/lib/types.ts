@@ -39,6 +39,8 @@ export interface Ctx {
   myChildren: Child[];
   names: Map<string, string>;
   refreshClass: () => void;
+  /** Può istruire l'assistente (staff o permesso dato dal supervisore) */
+  canTeach?: boolean;
   /** Solo supervisore: guarda l'app come genitore o rappresentante (sola lettura) */
   /** Anteprima del supervisore: nessuna risposta possibile */
   readOnly?: boolean;

@@ -9,7 +9,7 @@ import { dateTime } from '../lib/format';
 import { Icon } from '../Icon';
 import Empty from '../Empty';
 
-interface Doc { id: string; title: string; content: string; updated_at: string }
+interface Doc { id: string; title: string; content: string; updated_at: string; created_by: string | null; updated_by: string | null }
 interface Proposal {
   azione: 'nuova' | 'aggiungi' | 'conflitto'; id: string | null; titolo: string; testo: string;
   prima: string | null; ora: string | null; attuale: string | null; senza_ia?: boolean;
@@ -32,10 +32,15 @@ export default function Teach({ ctx }: { ctx: Ctx }) {
   const [reading, setReading] = useState('');
 
   const load = async () => {
-    const { data } = await supabase.from('knowledge_docs').select('id, title, content, updated_at').eq('class_id', ctx.classId).order('title');
+    const { data } = await supabase.from('knowledge_docs').select('id, title, content, updated_at, created_by, updated_by').eq('class_id', ctx.classId).order('title');
     setDocs((data ?? []) as Doc[]);
   };
   useEffect(() => { load(); }, [ctx.classId]);
+  const staff = ctx.roles.has('teacher') || ctx.roles.has('admin');
+  const who = (id: string | null) => (id === ctx.userId ? 'te' : id ? ctx.names.get(id) ?? 'qualcuno' : '');
+  const by = (d: Doc) => d.updated_by && d.updated_by !== d.created_by && d.created_by
+    ? `Scritto da ${who(d.created_by)}, aggiornato da ${who(d.updated_by)}`
+    : `Scritto da ${who(d.created_by ?? d.updated_by)}`;
 
   const reset = () => { setOpen(false); setText(''); setP(null); setBusy(false); setQueue(null); setRead(null); setReading(''); };
 
@@ -210,7 +215,7 @@ export default function Teach({ ctx }: { ctx: Ctx }) {
         </section>
       )}
 
-      <MenuWeek ctx={ctx} />
+      {(ctx.roles.has('teacher') || ctx.roles.has('admin')) && <MenuWeek ctx={ctx} />}
       <div className="section-label">Cosa sa l'assistente ({docs.length})</div>
       {docs.length === 0 && <Empty icon="star" title="L'assistente non sa ancora niente" text="Inizia da orari, cosa portare, mensa, contatti della scuola. Oppure carica un PDF o fai una foto a un foglio." />}
       {docs.map((d) => edit?.id === d.id ? (
@@ -222,8 +227,9 @@ export default function Teach({ ctx }: { ctx: Ctx }) {
       ) : (
         <section key={d.id} className="card">
           <div className="between"><h2>{d.title}</h2><span className="sub">{dateTime(d.updated_at)}</span></div>
+          {(d.updated_by || d.created_by) && <div className="sub doc-by">{by(d)}</div>}
           <div className="clamp" style={{ whiteSpace: 'pre-line' }}>{d.content}</div>
-          <div className="row"><button className="btn link" onClick={() => setEdit(d)}>Modifica</button><button className="btn link" style={{ color: 'var(--warn)' }} onClick={() => remove(d)}>Cancella</button></div>
+          <div className="row"><button className="btn link" onClick={() => setEdit(d)}>Modifica</button>{(staff || d.created_by === ctx.userId) && <button className="btn link" style={{ color: 'var(--warn)' }} onClick={() => remove(d)}>Cancella</button>}</div>
         </section>
       ))}
     </>
