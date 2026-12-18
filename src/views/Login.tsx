@@ -36,7 +36,7 @@ export default function Login() {
     const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: true, emailRedirectTo: window.location.origin + '/?imposta-password=1' } });
     setBusy(false);
     if (error) setError(/invitat|403|not allowed|signups/i.test(error.message)
-      ? 'Questo indirizzo non è stato invitato. Chiedi alla maestra o alla scuola di invitarti, poi riprova.'
+      ? 'Non sei ancora iscritto. Chiedi l\'invito al rappresentante di classe o alla maestra.'
       : /rate|seconds|too many/i.test(error.message)
         ? 'Hai chiesto troppi codici di seguito. Aspetta qualche minuto e riprova.'
         : 'Non è stato possibile inviare il codice. Riprova tra qualche minuto.');
