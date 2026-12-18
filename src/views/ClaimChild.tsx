@@ -25,8 +25,8 @@ export default function ClaimChild({ ctx }: { ctx: Ctx }) {
   return (
     <form className="card claim" onSubmit={save}>
       <h2>{done.length ? 'Fatto!' : 'Come si chiama tuo figlio?'}</h2>
-      {done.length === 0 && <p className="sub">Scrivi nome e cognome del bambino o della bambina che frequenta la classe {ctx.className}. Il cognome lo vede solo la maestra.</p>}
-      {done.map((d) => <div key={d} className="notice">Sei collegato a <b>{d}</b>.</div>)}
+      {done.length === 0 && <p className="sub">Scrivi nome e cognome del bambino o della bambina della classe {ctx.className}. Il cognome lo vede solo la maestra.</p>}
+      {done.map((d) => <div key={d} className="notice">Sei collegato a <b>{d}</b></div>)}
       {(done.length === 0 || more) && (
         <>
           <div className="grid2">

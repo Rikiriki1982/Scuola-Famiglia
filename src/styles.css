@@ -520,3 +520,24 @@ button.card.req-card { text-align: left; width: 100%; font: inherit; color: inhe
 .perm-toggle.off { cursor: default; opacity: .7; }
 .doc-by { margin: -4px 0 6px; font-size: 14px; }
 .claim h2 { margin-bottom: 4px; }
+/* Pagina Approvazioni */
+.approvals { display: flex; flex-direction: column; gap: 0; }
+.ap-row { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.ap-row .grow { display: flex; flex-direction: column; gap: 2px; min-width: 200px; flex: 1; }
+.ap-dot { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; flex: none; }
+.ap-dot.ok { background: #D7F0DF; color: #1E7A43; } .ap-dot.no { background: #F6DCD8; color: #A63A2B; }
+.role-badge.ap-ok { background: #D7F0DF; color: #1E7A43; } .role-badge.ap-no { background: #F6DCD8; color: #A63A2B; }
+.between.wrap { flex-wrap: wrap; gap: 8px; }
+.ap-banner { width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; }
+.ap-banner .grow { display: flex; flex-direction: column; }
+.ap-count { background: var(--accent); color: #fff; border-radius: 999px; padding: 2px 10px; font-weight: 800; }
+@media (min-width: 1100px) {
+  .wide-admin .approvals { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 20px; align-items: start; }
+}
+.back-link { padding-left: 0; margin-bottom: 6px; }
+.ap-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.back-link { align-self: flex-start; display: block; text-align: left; }
+button.card.ap-banner { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; text-align: left; cursor: pointer; font: inherit; color: var(--navy); }
+button.card.ap-banner .grow { flex: 1; align-items: flex-start; }
+button.card.ap-banner b { font-size: 19px; }
+button.card.ap-banner > span[aria-hidden] { font-size: 26px; }

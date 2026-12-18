@@ -19,6 +19,7 @@ import Supervisor from './views/Supervisor';
 import Guide from './views/Guide';
 import Privacy from './views/Privacy';
 import Teach from './views/Teach';
+import Approvals from './views/Approvals';
 import Board from './views/Board';
 import { clearCopies } from './lib/offline';
 import { disablePush, enablePush, pushState, type PushState } from './lib/push';
@@ -149,7 +150,7 @@ function Home({ session }: { session: Session }) {
     return t;
   }, [roles]);
 
-  useEffect(() => { if (tabs.length && tab !== 'class' && !tabs.find((x) => x.id === tab)) setTab(tabs[0].id); }, [tabs, tab]);
+  useEffect(() => { if (tabs.length && tab !== 'class' && tab !== 'approvals' && !tabs.find((x) => x.id === tab)) setTab(tabs[0].id); }, [tabs, tab]);
 
   const refreshClass = useCallback(() => setVersion((v) => v + 1), []);
   // Altre schermate possono chiedere di aprire una scheda (es. un evento di "Prossimi giorni" apre il Calendario)
@@ -161,7 +162,7 @@ function Home({ session }: { session: Session }) {
   // Su computer, Famiglie per maestra e supervisore usa tutto lo schermo
   const wideStaff = roles.has('teacher') || roles.has('admin');
   useEffect(() => {
-    document.documentElement.classList.toggle('wide-admin', tab === 'class' && wideStaff && !preview);
+    document.documentElement.classList.toggle('wide-admin', (tab === 'class' || tab === 'approvals') && wideStaff && !preview);
     return () => document.documentElement.classList.remove('wide-admin');
   }, [tab, wideStaff, preview]);
 
@@ -191,7 +192,7 @@ function Home({ session }: { session: Session }) {
   const mainRole = roles.has('teacher') ? 'teacher' : roles.has('admin') ? 'admin' : roles.has('rep') ? 'rep' : 'parent';
   const who = ROLE_INFO[mainRole];
   const kids = ctx.myChildren.map((c) => c.first_name).join(', ');
-  const title = tab === 'class' ? (staffTabs(roles) ? 'Famiglie e profilo' : 'Profilo') : tabs.find((x) => x.id === tab)?.label ?? '';
+  const title = tab === 'approvals' ? 'Approvazioni' : tab === 'class' ? (staffTabs(roles) ? 'Famiglie e profilo' : 'Profilo') : tabs.find((x) => x.id === tab)?.label ?? '';
   const staffRole = roles.has('teacher') || roles.has('admin');
   const fullName = preview ? '' : (names.get(userId) ?? '').includes('@') ? '' : (names.get(userId) ?? '');
   const first = fullName.split(' ')[0] ?? '';
@@ -232,6 +233,7 @@ function Home({ session }: { session: Session }) {
         {tab === 'questions' && <StaffAssistant ctx={ctx} />}
         {tab === 'staff' && <StaffChat ctx={ctx} />}
         {tab === 'news' && <NewsTabs ctx={ctx} />}
+        {tab === 'approvals' && (roles.has('teacher') || roles.has('admin')) && <><button className="btn link back-link" onClick={() => setTab('class')}>← Famiglie</button><Approvals ctx={ctx} /></>}
         {tab === 'class' && (roles.has('teacher') || roles.has('admin')) && <><div className="section-label">Classe</div><ClassAdmin ctx={ctx} /></>}
         {tab === 'class' && roles.has('admin') && <><div className="section-label">Supervisione</div><div className="sup-grid"><Supervisor ctx={ctx} /></div></>}
         {tab === 'class' && (

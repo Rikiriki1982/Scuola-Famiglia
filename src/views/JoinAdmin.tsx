@@ -53,7 +53,7 @@ export function InviteLink({ ctx }: { ctx: Ctx }) {
   );
 }
 
-export function JoinRequests({ ctx, kids, onChange }: { ctx: Ctx; kids: Child[]; onChange: () => void }) {
+export function JoinRequests({ ctx, kids, onChange, always }: { ctx: Ctx; kids: Child[]; onChange: () => void; always?: boolean }) {
   const [reqs, setReqs] = useState<Req[]>([]);
   const [priv, setPriv] = useState<Priv[]>([]);
   const [pick, setPick] = useState<Record<string, string>>({});
@@ -92,11 +92,12 @@ export function JoinRequests({ ctx, kids, onChange }: { ctx: Ctx; kids: Child[];
   };
   const reject = async (r: Req) => { setBusy(r.id); await supabase.rpc('reject_join', { p_request: r.id }); setBusy(''); load(); };
 
-  if (!reqs.length && !msg) return null;
+  if (!reqs.length && !msg && !always) return null;
   return (
     <section className="card">
-      <h2>Richieste di accesso ({reqs.length})</h2>
+      <h2>Da approvare ({reqs.length})</h2>
       {msg && <div className="notice">{msg}</div>}
+      {!reqs.length && !msg && <p className="sub">Nessuna richiesta in attesa. Quando un genitore si iscrive con il link del gruppo WhatsApp, la trovi qui.</p>}
       {reqs.map((r) => {
         const value = pick[r.id] ?? guess(r);
         return (

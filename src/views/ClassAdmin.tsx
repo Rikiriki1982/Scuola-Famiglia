@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import type { Child, Ctx, Role } from '../lib/types';
-import { InviteLink, JoinRequests } from './JoinAdmin';
+import { InviteLink } from './JoinAdmin';
 import { ChildrenTable, PeopleTable, usePeople } from './People';
 
 const ROLE_LABEL: Record<Role, string> = { teacher: 'Maestra', rep: 'Rappresentante', parent: 'Genitore', admin: 'Supervisore' };
@@ -20,6 +20,7 @@ export default function ClassAdmin({ ctx }: { ctx: Ctx }) {
   const [sending, setSending] = useState(false);
   const [msg, setMsg] = useState('');
   const [ver, setVer] = useState(0);
+  const [pending, setPending] = useState(0);
   const people = usePeople(ctx, ver);
   const changed = () => { load(); setVer((v) => v + 1); ctx.refreshClass(); };
 
@@ -30,6 +31,8 @@ export default function ClassAdmin({ ctx }: { ctx: Ctx }) {
       supabase.from('class_members').select('user_id, role, profiles(email, full_name)').eq('class_id', ctx.classId),
     ]);
     setKids((k ?? []) as Child[]); setInvs((i ?? []) as Inv[]); setMembers((m ?? []) as unknown as Member[]);
+    const { count } = await supabase.from('join_requests').select('id', { count: 'exact', head: true }).eq('class_id', ctx.classId).eq('status', 'pending');
+    setPending(count ?? 0);
   };
   useEffect(() => { load(); }, [ctx.classId]);
 
@@ -58,7 +61,14 @@ export default function ClassAdmin({ ctx }: { ctx: Ctx }) {
   return (
     <div className="admin-grid">
       <div className="admin-col">
-        <JoinRequests ctx={ctx} kids={kids} onChange={changed} />
+        <button className="card ap-banner" onClick={() => window.dispatchEvent(new CustomEvent('goto', { detail: 'approvals' }))}>
+          <div className="grow">
+            <b>Approvazioni</b>
+            <span className="sub">{pending ? `${pending} da approvare` : 'Nessuna richiesta da approvare'} · {new Set(invs.filter((i) => !i.claimed_at).map((i) => i.email.toLowerCase())).size} in arrivo</span>
+          </div>
+          {pending > 0 && <span className="ap-count">{pending}</span>}
+          <span aria-hidden="true">›</span>
+        </button>
         <InviteLink ctx={ctx} />
         <form className="card" onSubmit={invite}>
           <h2>Invita per email</h2>
@@ -90,14 +100,6 @@ export default function ClassAdmin({ ctx }: { ctx: Ctx }) {
       </div>
       <div className="admin-col">
         <PeopleTable ctx={ctx} people={people} isAdmin={ctx.roles.has('admin')} onChange={changed} />
-        {invs.some((i) => !i.claimed_at) && (
-          <section className="card">
-            <h2>Invitati, non ancora entrati</h2>
-            {invs.filter((i) => !i.claimed_at).map((i) => (
-              <div key={i.id} className="between"><span>{i.email}</span><span className="sub">{ROLE_LABEL[i.role]}</span></div>
-            ))}
-          </section>
-        )}
       </div>
     </div>
   );
