@@ -44,7 +44,7 @@ export interface Ctx {
   /** Solo supervisore: guarda l'app come genitore o rappresentante (sola lettura) */
   /** Anteprima del supervisore: nessuna risposta possibile */
   readOnly?: boolean;
-  previewAs?: (r: 'parent' | 'rep' | null) => void;
+  previewAs?: (r: Preview | null) => void;
 }
 
 export const KIND_LABEL: Record<RequestKind, string> = {
@@ -64,3 +64,8 @@ export const DEFAULT_OPTIONS: Record<RequestKind, string[]> = {
   avviso: ['Presa visione'],
   personalizzato: ['Sì', 'No'],
 };
+
+/** Vista del supervisore: un ruolo con dati di esempio, oppure una persona vera della classe (sola lettura) */
+export type Preview =
+  | { kind: 'role'; role: Role }
+  | { kind: 'person'; userId: string; name: string; roles: Role[] };

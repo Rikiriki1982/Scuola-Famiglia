@@ -31,9 +31,11 @@ export function ParentNotices({ ctx }: { ctx: Ctx }) {
 
   const load = async () => {
     const { data } = await supabase.from('child_notices').select('*').eq('class_id', ctx.classId).gte('day', today()).order('day').limit(10);
-    setMine((data ?? []) as Notice[]);
+    // Solo i propri figli (serve quando il supervisore guarda come un genitore)
+    const ids = new Set(ctx.myChildren.map((c) => c.id));
+    setMine(((data ?? []) as Notice[]).filter((n) => ids.has(n.child_id)));
   };
-  useEffect(() => { load(); }, [ctx.classId]);
+  useEffect(() => { load(); }, [ctx.classId, ctx.myChildren]);
   useEffect(() => { if (!child && ctx.myChildren[0]) setChild(ctx.myChildren[0].id); }, [ctx.myChildren]);
 
   const send = async (e: React.FormEvent) => {
@@ -96,7 +98,7 @@ export function ParentNotices({ ctx }: { ctx: Ctx }) {
             <div key={n.id} className="mini-row">
               <span className={'mini-ic ' + NOTICE[n.kind].cls}><Icon name={NOTICE[n.kind].icon} size={16} /></span>
               <span className="grow"><b>{kidName(n.child_id)}</b> · {NOTICE[n.kind].label}{n.kind !== 'colloquio' ? ' · ' + longDay(n.day) : ''}{n.at_time ? ' ' + n.at_time : ''}</span>
-              {n.seen_at ? <span className="seen">✓ Vista</span> : n.author_id === ctx.userId && <button className="btn link" onClick={() => remove(n)}>Annulla</button>}
+              {n.seen_at ? <span className="seen">✓ Vista</span> : n.author_id === ctx.userId && !ctx.readOnly && <button className="btn link" onClick={() => remove(n)}>Annulla</button>}
             </div>
           ))}
         </div>

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import type { Ctx, Role } from '../lib/types';
 import { dateTime } from '../lib/format';
+import { usePeople } from './People';
 
 interface Row { email: string; role: Role; invited_at: string; first_access: string | null; last_access: string | null; requests_sent: number; messages_sent: number }
 const LABEL: Record<Role, string> = { teacher: 'Maestra', admin: 'Supervisore', rep: 'Rappresentante', parent: 'Genitore' };
@@ -44,14 +45,7 @@ export default function Supervisor({ ctx }: { ctx: Ctx }) {
     <>
       <ClassNames ctx={ctx} />
 
-      <section className="card">
-        <h2>Guarda come…</h2>
-        <p className="sub">Vedi l'app come la vede una famiglia. Solo per guardare: non puoi rispondere al posto loro.</p>
-        <div className="row wrap">
-          <button className="btn grow" onClick={() => ctx.previewAs?.('parent')}><span className="role-dot parent" />Genitore</button>
-          <button className="btn grow" onClick={() => ctx.previewAs?.('rep')}><span className="role-dot rep" />Rappresentante</button>
-        </div>
-      </section>
+      <LookAs ctx={ctx} />
 
       <form className="card" onSubmit={invite}>
         <h2>Invita una maestra o un supervisore</h2>
@@ -206,6 +200,46 @@ function YearEnd({ ctx }: { ctx: Ctx }) {
           <div className="row"><button className="btn no grow" disabled={word !== 'CANCELLA' || busy} onClick={purge}>{busy ? 'Cancello…' : 'Cancella per sempre'}</button><button className="btn" onClick={() => { setOpen(false); setWord(''); }}>Annulla</button></div>
         </>
       )}
+    </section>
+  );
+}
+
+const ROLE_NAME: Record<string, string> = { admin: 'Supervisore', teacher: 'Maestra', rep: 'Rappresentante', parent: 'Genitore' };
+
+// "Guarda come…": per ruolo (dati di esempio) o come una persona vera della classe (i suoi dati, sola lettura)
+function LookAs({ ctx }: { ctx: Ctx }) {
+  const people = usePeople(ctx, 0);
+  const [q, setQ] = useState('');
+  const others = people.filter((p) => p.user_id !== ctx.userId)
+    .filter((p) => !q || (p.full_name + ' ' + p.email + ' ' + p.children.join(' ')).toLowerCase().includes(q.toLowerCase()));
+  const order = ['admin', 'teacher', 'rep', 'parent'];
+  return (
+    <section className="card look-as">
+      <h2>Guarda come…</h2>
+      <p className="sub">Vedi l'app come la vede un ruolo o una persona. Solo per guardare: non puoi rispondere o scrivere al posto suo.</p>
+      <div className="section-mini">Per ruolo (dati di esempio)</div>
+      <div className="role-grid">
+        {(['admin', 'teacher', 'rep', 'parent'] as Role[]).map((r) => (
+          <button key={r} className="btn" onClick={() => ctx.previewAs?.({ kind: 'role', role: r })}><span className={'role-dot ' + r} />{ROLE_NAME[r]}</button>
+        ))}
+      </div>
+      <div className="section-mini">Persone della classe ({people.length - 1})</div>
+      {people.length > 8 && <input className="input" placeholder="Cerca per nome, email o bambino" value={q} onChange={(e) => setQ(e.target.value)} />}
+      <div className="look-list">
+        {others.map((p) => {
+          const roles = [...p.roles].sort((a, b) => order.indexOf(a) - order.indexOf(b));
+          return (
+            <button key={p.user_id} className="look-row" onClick={() => ctx.previewAs?.({ kind: 'person', userId: p.user_id, name: p.full_name || p.email, roles: p.roles as Role[] })}>
+              <span className="grow">
+                <b>{p.full_name || p.email}</b>
+                <span className="sub">{roles.map((r) => ROLE_NAME[r] ?? r).join(', ')}{p.children.length ? ' di ' + p.children.join(', ') : ''}</span>
+              </span>
+              <span aria-hidden="true">›</span>
+            </button>
+          );
+        })}
+        {others.length === 0 && <p className="sub">Nessun'altra persona nella classe.</p>}
+      </div>
     </section>
   );
 }

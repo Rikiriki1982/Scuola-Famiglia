@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './lib/supabase';
-import type { Child, Ctx, Role } from './lib/types';
+import type { Child, Ctx, Preview, Role } from './lib/types';
 import { Icon, type IconName } from './Icon';
 import Login, { NEEDS_PASSWORD, SetPassword } from './views/Login';
 import Join from './views/Join';
@@ -85,7 +85,9 @@ function Home({ session }: { session: Session }) {
   const [names, setNames] = useState<Map<string, string>>(new Map());
   const [classKids, setClassKids] = useState<Child[]>([]);
   const [tab, setTab] = useState<string>('');
-  const [preview, setPreview] = useState<'parent' | 'rep' | null>(null);
+  const [preview, setPreview] = useState<Preview | null>(null);
+  const [pvKids, setPvKids] = useState<Child[]>([]);
+  const [pvGrants, setPvGrants] = useState<string[]>([]);
   const [version, setVersion] = useState(0);
   const [grants, setGrants] = useState<string[]>([]);
   const [sheet, setSheet] = useState<'' | 'guide' | 'privacy'>(() => (localStorage.getItem('guideSeen') ? '' : 'guide'));
@@ -126,12 +128,29 @@ function Home({ session }: { session: Session }) {
     })();
   }, [current?.id, userId, version]);
 
+  // Vista "come una persona": i suoi figli e i suoi permessi (lo staff può leggerli)
+  useEffect(() => {
+    if (preview?.kind !== 'person' || !current) { setPvKids([]); setPvGrants([]); return; }
+    (async () => {
+      const [{ data: g }, { data: kids }, { data: gr }] = await Promise.all([
+        supabase.from('guardians').select('child_id').eq('user_id', preview.userId),
+        supabase.from('children').select('*').eq('class_id', current.id).order('first_name'),
+        supabase.from('class_grants').select('perm').eq('class_id', current.id).eq('user_id', preview.userId),
+      ]);
+      const mine = new Set((g ?? []).map((x) => x.child_id));
+      setPvKids(((kids ?? []) as Child[]).filter((k) => mine.has(k.id)));
+      setPvGrants((gr ?? []).map((x: any) => x.perm));
+    })();
+  }, [preview, current?.id]);
+
   const realRoles = useMemo(
     () => new Set((members ?? []).filter((m) => m.class_id === current?.id).map((m) => m.role)),
     [members, current?.id],
   );
   const roles = useMemo(
-    () => (preview ? new Set<Role>(preview === 'rep' ? ['rep', 'parent'] : ['parent']) : realRoles),
+    () => (!preview ? realRoles
+      : preview.kind === 'person' ? new Set<Role>(preview.roles)
+      : new Set<Role>(preview.role === 'rep' ? ['rep', 'parent'] : preview.role === 'admin' ? ['admin', 'teacher'] : [preview.role])),
     [preview, realRoles],
   );
 
@@ -184,9 +203,11 @@ function Home({ session }: { session: Session }) {
   }
 
   const ctx: Ctx = {
-    userId, email: session.user.email ?? '', classId: current.id, className: current.name, schoolId: current.school_id,
-    roles, myChildren: preview ? classKids : children, names, refreshClass, readOnly: !!preview,
-    canTeach: !preview && (roles.has('teacher') || roles.has('admin') || grants.includes('teach')),
+    userId: preview?.kind === 'person' ? preview.userId : userId, email: session.user.email ?? '', classId: current.id, className: current.name, schoolId: current.school_id,
+    roles, names, refreshClass, readOnly: !!preview,
+    myChildren: !preview ? children : preview.kind === 'person' ? pvKids : classKids,
+    canTeach: !preview ? (roles.has('teacher') || roles.has('admin') || grants.includes('teach'))
+      : preview.kind === 'person' && pvGrants.includes('teach'),
     previewAs: (r) => { setPreview(r); setTab(''); },
   };
   const mainRole = roles.has('teacher') ? 'teacher' : roles.has('admin') ? 'admin' : roles.has('rep') ? 'rep' : 'parent';
@@ -194,7 +215,7 @@ function Home({ session }: { session: Session }) {
   const kids = ctx.myChildren.map((c) => c.first_name).join(', ');
   const title = tab === 'approvals' ? 'Approvazioni' : tab === 'class' ? (staffTabs(roles) ? 'Famiglie e profilo' : 'Profilo') : tabs.find((x) => x.id === tab)?.label ?? '';
   const staffRole = roles.has('teacher') || roles.has('admin');
-  const fullName = preview ? '' : (names.get(userId) ?? '').includes('@') ? '' : (names.get(userId) ?? '');
+  const fullName = preview?.kind === 'person' ? (preview.name.includes('@') ? '' : preview.name) : preview ? '' : (names.get(userId) ?? '').includes('@') ? '' : (names.get(userId) ?? '');
   const first = fullName.split(' ')[0] ?? '';
   const initials = (fullName ? fullName.split(' ').slice(0, 2).map((w) => w[0]).join('') : (session.user.email ?? '?')[0]).toUpperCase();
   const isHome = tab === 'manage' || tab === 'requests';
@@ -203,12 +224,12 @@ function Home({ session }: { session: Session }) {
     <div className="app">
       {preview && (
         <div className="preview-bar">
-          <span>Stai guardando come <b>{ROLE_INFO[preview].label}</b> · sola lettura. Per provare davvero entra con l'account di prova.</span>
+          <span>Stai guardando come <b>{preview.kind === 'person' ? preview.name : ROLE_INFO[preview.role].label}</b> · sola lettura</span>
           <button onClick={() => { setPreview(null); setTab('class'); }}>Torna alla tua vista</button>
         </div>
       )}
       <header className="app-head">
-        <div className={'avatar ' + who.cls} aria-hidden="true">{preview ? ROLE_INFO[preview].label[0] : initials}<i className="dot" /></div>
+        <div className={'avatar ' + who.cls} aria-hidden="true">{preview?.kind === 'role' ? ROLE_INFO[preview.role].label[0] : initials}<i className="dot" /></div>
         <div className="head-txt">
           <h2>Ciao{first ? ', ' + first : ''}! <span className="star">★</span></h2>
           <p className="head-sub"><span className={'role-badge ' + who.cls}>{who.label}{kids ? ' · ' + kids : ''}</span><span className="head-class">{current.name}</span></p>
@@ -236,7 +257,7 @@ function Home({ session }: { session: Session }) {
         {tab === 'approvals' && (roles.has('teacher') || roles.has('admin')) && <><button className="btn link back-link" onClick={() => setTab('class')}>← Famiglie</button><Approvals ctx={ctx} /></>}
         {tab === 'class' && (roles.has('teacher') || roles.has('admin')) && <><div className="section-label">Classe</div><ClassAdmin ctx={ctx} /></>}
         {tab === 'class' && roles.has('admin') && <><div className="section-label">Supervisione</div><div className="sup-grid"><Supervisor ctx={ctx} /></div></>}
-        {tab === 'class' && (
+        {tab === 'class' && !preview && (
           <section className="card">
             <h2>Il mio account</h2>
             <div className="sub">Entri come <b>{ctx.email}</b>. L'accesso resta attivo su questo telefono finché non esci.</div>
@@ -248,7 +269,7 @@ function Home({ session }: { session: Session }) {
             <PushToggle userId={userId} />
           </section>
         )}
-        {tab === 'class' && !staffRole && <ChangePassword />}
+        {tab === 'class' && !staffRole && !preview && <ChangePassword />}
       </main></div>
       {sheet === 'guide' && <Guide roles={roles} email={ctx.email} onClose={closeSheet} onPrivacy={() => setSheet('privacy')} tabs={tabs.map((x) => x.id)} onGo={(t) => { closeSheet(); setTab(t); }} />}
       {sheet === 'privacy' && <Privacy onClose={closeSheet} />}
