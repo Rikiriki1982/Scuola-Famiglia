@@ -78,7 +78,7 @@ export default function Calendar({ ctx }: { ctx: Ctx }) {
               <div className={e.cancelled ? 'cancelled' : ''} style={{ fontWeight: 600 }}>{e.title}</div>
               <div className="sub">
                 {e.ends_on ? `Fino a ${day(e.ends_on)}` : e.event_time ?? ''}
-                {!e.class_id ? ' · tutta la scuola' : ''}
+                {!e.class_id ? ((e.ends_on || e.event_time) ? ' · ' : '') + 'tutta la scuola' : ''}
               </div>
               {e.cancelled ? <span className="tag grey">Annullato</span>
                 : st && <span className={'tag' + (st === 'Risposta mancante' ? ' warn' : '')}>{st}</span>}

@@ -57,7 +57,7 @@ export default function TeacherRequests({ ctx }: { ctx: Ctx }) {
                 <h4 className={r.status === 'cancelled' ? 'cancelled' : ''}>{r.title}</h4>
                 <p>{r.event_date ? longDay(r.event_date) + ' · ' : ''}{statusText(r)}</p>
                 {live
-                  ? <span className={'pill ' + (answered >= children.length && children.length ? 'green' : 'amber')}><Icon name="check" size={13} stroke={3} /> {answered} su {children.length} risposte</span>
+                  ? <span className={'pill ' + (answered >= children.length && children.length ? 'green' : 'amber')}>{answered >= children.length && children.length > 0 && <Icon name="check" size={13} stroke={3} />} {answered} su {children.length} risposte</span>
                   : <span className="pill blue">{r.status === 'draft' ? 'Bozza' : 'Annullata'}</span>}
               </span>
               <span className="chev"><Icon name="chev" size={20} /></span>

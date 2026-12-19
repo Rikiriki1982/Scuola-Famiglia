@@ -311,7 +311,7 @@ body { background: #F6EBDD; min-height: 100dvh; overflow: hidden; }
 
 /* ===== Leggibilità: caratteri più grandi e titoli non stretti ===== */
 body { font-size: 17px; line-height: 1.5; }
-h1, h2, h3, h4, .head-txt h2, .req-main h4, .todo-body h4, .sec-head h3, .big-cta .bt, .btn-cta, .btn-yes, .btn-no, .btn.primary, .date-box b, .avatar, .login-body h3, .intro .tagline {
+h1, h2, h3, h4, .head-txt h2, .req-main h4, .todo-body h4, .sec-head h3, .big-cta .bt, .btn-cta, .btn-yes, .btn-no, .btn.primary, .date-box b, .avatar, .login-body h3, .intro .tagline, .section-label, .date-box .d {
   font-family: Nunito, system-ui, sans-serif !important; font-weight: 700 !important; letter-spacing: 0; }
 .sub, .lsub, .login-alt, .todo-note, .req-main p, .todo-body .desc, .head-txt p { font-size: 16px !important; color: #4A5268; }
 .head-txt h2 { font-size: 24px; }

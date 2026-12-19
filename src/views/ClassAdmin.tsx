@@ -93,7 +93,7 @@ export default function ClassAdmin({ ctx }: { ctx: Ctx }) {
             <div className="row">
               <input className="input grow" required aria-label="Nome" placeholder="Nome" value={name} onChange={(e) => setName(e.target.value)} />
               <input className="input" style={{ width: 70 }} aria-label="Iniziale cognome" placeholder="R." value={initial} onChange={(e) => setInitial(e.target.value)} />
-              <button className="btn primary">Aggiungi</button>
+              <button className="btn">Aggiungi</button>
             </div>
           </form>
         )}

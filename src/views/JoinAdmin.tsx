@@ -35,7 +35,7 @@ export function InviteLink({ ctx }: { ctx: Ctx }) {
       {!link ? (
         <>
           <p className="sub">Crea un link da mettere nel gruppo WhatsApp della classe. Ogni genitore si iscrive da solo e tu approvi le richieste qui sotto. Il link dura 7 giorni.</p>
-          <button className="btn primary" onClick={create}>Crea link di invito</button>
+          <button className="btn" onClick={create}>Crea link di invito</button>
         </>
       ) : (
         <>
