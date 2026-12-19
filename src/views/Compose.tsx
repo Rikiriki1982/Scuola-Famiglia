@@ -1,4 +1,3 @@
-import { Icon } from '../Icon';
 import { useRef, useState } from 'react';
 import Mic, { append } from '../Mic';
 import { supabase } from '../lib/supabase';
@@ -85,8 +84,8 @@ export default function Compose({ ctx, onDone, onManual }: { ctx: Ctx; onDone: (
         <Mic onText={(t) => setText((v) => append(v, t))} />
         <input ref={input} type="file" accept="application/pdf" hidden onChange={(e) => pick(e.target.files?.[0])} />
         {file
-          ? <div className="between attach-row"><span className="ic-line"><Icon name="file" size={18} /> {file.name}</span><button className="btn link" onClick={() => { setFile(null); setPdfBody(''); }}>Togli</button></div>
-          : <button className="btn" onClick={() => input.current?.click()}><Icon name="clip" size={18} /> Allega un PDF</button>}
+          ? <div className="between attach-row"><span>📄 {file.name}</span><button className="btn link" onClick={() => { setFile(null); setPdfBody(''); }}>Togli</button></div>
+          : <button className="btn" onClick={() => input.current?.click()}>📎 Allega un PDF</button>}
         {error && <div className="error">{error}</div>}
         <button className="btn primary big" onClick={next}>Avanti</button>
         <button className="btn link" style={{ alignSelf: 'center' }} onClick={onManual}>Preferisco creare un modulo a mano</button>
@@ -114,7 +113,7 @@ export default function Compose({ ctx, onDone, onManual }: { ctx: Ctx; onDone: (
       </div>
       <label className="field">Titolo<input className="input" value={p.title} onChange={(e) => setP({ ...p, title: e.target.value })} /></label>
       <label className="field">Testo<textarea className="input" rows={4} value={p.description} onChange={(e) => setP({ ...p, description: e.target.value })} /></label>
-      {file && <div className="attach-row ic-line"><Icon name="file" size={18} /> {file.name}</div>}
+      {file && <div className="attach-row">📄 {file.name}</div>}
       {p.route !== 'rappresentante' && (
         <>
           <div className="grid2">
@@ -139,7 +138,7 @@ export default function Compose({ ctx, onDone, onManual }: { ctx: Ctx; onDone: (
       {p.route === 'gita' && <label className="row"><input type="checkbox" checked={both} onChange={(e) => setBoth(e.target.checked)} /> Serve la firma di entrambi i genitori</label>}
       {p.route === 'info' && <p className="sub">Le famiglie rispondono con un testo. Le risposte le vedi solo tu.</p>}
       {p.route === 'rappresentante' && <p className="sub">Il rappresentante lo riceve nella vostra chat privata e lo gira ai genitori come avviso.</p>}
-      {p.eventDate && p.route !== 'rappresentante' && <p className="sub">Con la data, l'evento entra da solo nel calendario della classe.</p>}
+      {p.eventDate && p.route !== 'rappresentante' && <p className="sub">📅 Con la data, l'evento entra da solo nel calendario della classe.</p>}
       {error && <div className="error">{error}</div>}
       <button className="btn primary big" disabled={busy} onClick={send}>{busy ? 'Invio…' : 'Invia a ' + info.to}</button>
     </section>

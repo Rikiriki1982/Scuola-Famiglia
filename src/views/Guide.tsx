@@ -2,14 +2,13 @@ import { useState } from 'react';
 import type { Role } from '../lib/types';
 import { SetPassword } from './Login';
 import Help from './Help';
-import { Icon, type IconName } from '../Icon';
 
-type Step = [IconName, string, string];
+type Step = [string, string, string];
 
 const COMMON: Step[] = [
-  ['lock', 'Come si entra', "Con email e password. La prima volta, o se dimentichi la password, tocca \"Primo accesso o password dimenticata\": ti arriva un codice via email e scegli la password. Poi resti collegato."],
-  ['phone', 'App sul telefono', "Android: tocca \"Installa\". iPhone: in Safari tocca Condividi e poi \"Aggiungi alla schermata Home\"."],
-  ['calendar', 'Calendario', 'Gite, feste e riunioni entrano da sole nel calendario della classe. Se un evento viene annullato, lo vedi barrato.'],
+  ['🔑', 'Come si entra', "Con email e password. La prima volta, o se dimentichi la password, tocca \"Primo accesso o password dimenticata\": ti arriva un codice via email e scegli la password. Poi resti collegato."],
+  ['📲', 'App sul telefono', "Android: tocca \"Installa\". iPhone: in Safari tocca Condividi e poi \"Aggiungi alla schermata Home\"."],
+  ['📅', 'Calendario', 'Gite, feste e riunioni entrano da sole nel calendario della classe. Se un evento viene annullato, lo vedi barrato.'],
 ];
 
 const GUIDES: Record<Role, { title: string; intro: string; steps: Step[] }> = {
@@ -17,13 +16,13 @@ const GUIDES: Record<Role, { title: string; intro: string; steps: Step[] }> = {
     title: 'Guida per la maestra',
     intro: 'Con questa app comunichi con le famiglie senza gruppi WhatsApp.',
     steps: [
-      ['pen', 'Premi "Cosa vuoi comunicare?"', 'Scrivi o incolla il messaggio, e se vuoi allega un PDF. Premi Avanti.'],
-      ['eye', 'Controlla la proposta', "L'app capisce il tipo di messaggio e a chi mandarlo: gita, presenza, sondaggio, avviso, informazioni private oppure il rappresentante. Se non è giusto, tocca un'altra scelta."],
-      ['send', 'Invia', 'Le famiglie lo vedono subito. Alla scadenza la richiesta si chiude da sola e vedi chi non ha risposto.'],
-      ['lock', 'Informazioni private', 'Allergie, salute e dati personali vanno come "Raccolta informazioni privata": le risposte le vedi solo tu. Non allegare PDF con dati personali o sanitari: un allegato lo leggono tutte le famiglie.'],
-      ['chat', 'Rappresentante', 'Per cose da organizzare tra genitori (regali, collette) scrivi al rappresentante: lui gira l\'avviso alla classe.'],
-      ['star', 'Istruisci l\'assistente', "Nella scheda Assistente premi \"Istruisci\" e scrivi quello che i genitori chiedono spesso: orari, cosa portare, mensa. Se una cosa cambia, scrivila di nuovo: l'app ti chiede se aggiornare quella vecchia."],
-      ['help', 'Domande dei genitori', "L'assistente risponde da solo con quello che gli hai insegnato. Le domande che non sa gestire arrivano a te in \"Domande dei genitori\"."],
+      ['✏️', 'Premi "Cosa vuoi comunicare?"', 'Scrivi o incolla il messaggio, e se vuoi allega un PDF. Premi Avanti.'],
+      ['🧭', 'Controlla la proposta', "L'app capisce il tipo di messaggio e a chi mandarlo: gita, presenza, sondaggio, avviso, informazioni private oppure il rappresentante. Se non è giusto, tocca un'altra scelta."],
+      ['📨', 'Invia', 'Le famiglie lo vedono subito. Alla scadenza la richiesta si chiude da sola e vedi chi non ha risposto.'],
+      ['🔒', 'Informazioni private', 'Allergie, salute e dati personali vanno come "Raccolta informazioni privata": le risposte le vedi solo tu. Non allegare PDF con dati personali o sanitari: un allegato lo leggono tutte le famiglie.'],
+      ['💬', 'Rappresentante', 'Per cose da organizzare tra genitori (regali, collette) scrivi al rappresentante: lui gira l\'avviso alla classe.'],
+      ['💡', 'Istruisci l\'assistente', "Nella scheda Assistente premi \"Istruisci\" e scrivi quello che i genitori chiedono spesso: orari, cosa portare, mensa. Se una cosa cambia, scrivila di nuovo: l'app ti chiede se aggiornare quella vecchia."],
+      ['❓', 'Domande dei genitori', "L'assistente risponde da solo con quello che gli hai insegnato. Le domande che non sa gestire arrivano a te in \"Domande dei genitori\"."],
       ...COMMON,
     ],
   },
@@ -31,9 +30,9 @@ const GUIDES: Record<Role, { title: string; intro: string; steps: Step[] }> = {
     title: 'Guida per il supervisore',
     intro: 'Il supervisore decide chi entra nella classe.',
     steps: [
-      ['users', 'Invita le maestre', 'Da Supervisione scrivi l\'email della maestra: solo chi è invitato può entrare. Poi mandale l\'indirizzo dell\'app.'],
-      ['eye', 'Controlla i primi accessi', 'Vedi chi è entrato, quando, e quante comunicazioni ha inviato.'],
-      ['user', 'Passaggio di consegne', 'Invita la nuova persona come supervisore. Quando è entrata, premi "Lascia il ruolo di supervisore".'],
+      ['👥', 'Invita le maestre', 'Da Supervisione scrivi l\'email della maestra: solo chi è invitato può entrare. Poi mandale l\'indirizzo dell\'app.'],
+      ['👀', 'Controlla i primi accessi', 'Vedi chi è entrato, quando, e quante comunicazioni ha inviato.'],
+      ['🤝', 'Passaggio di consegne', 'Invita la nuova persona come supervisore. Quando è entrata, premi "Lascia il ruolo di supervisore".'],
       ...COMMON,
     ],
   },
@@ -41,9 +40,9 @@ const GUIDES: Record<Role, { title: string; intro: string; steps: Step[] }> = {
     title: 'Guida per il rappresentante',
     intro: 'Sei il ponte tra le maestre e i genitori.',
     steps: [
-      ['chat', 'Chat con le maestre', 'Le maestre ti scrivono nella scheda Maestre. Le famiglie non la vedono.'],
-      ['mega', 'Gira gli avvisi', 'Sotto ogni messaggio della maestra c\'è "Gira ai genitori come avviso". Oppure scrivi un avviso dalla scheda Avvisi.'],
-      ['check', 'Prese visione', 'Vedi quante famiglie hanno letto ogni avviso. Non ci sono risposte pubbliche: niente catene di messaggi.'],
+      ['💬', 'Chat con le maestre', 'Le maestre ti scrivono nella scheda Maestre. Le famiglie non la vedono.'],
+      ['📣', 'Gira gli avvisi', 'Sotto ogni messaggio della maestra c\'è "Gira ai genitori come avviso". Oppure scrivi un avviso dalla scheda Avvisi.'],
+      ['✅', 'Prese visione', 'Vedi quante famiglie hanno letto ogni avviso. Non ci sono risposte pubbliche: niente catene di messaggi.'],
       ...COMMON,
     ],
   },
@@ -51,10 +50,10 @@ const GUIDES: Record<Role, { title: string; intro: string; steps: Step[] }> = {
     title: 'Guida per i genitori',
     intro: 'Qui trovi tutto quello che riguarda la classe di tuo figlio.',
     steps: [
-      ['check', 'Richieste', 'Gite, presenze e sondaggi: rispondi con un tocco. Puoi cambiare risposta finché la richiesta è aperta.'],
-      ['eye', 'Cosa vedono gli altri', 'Per gite, presenze e sondaggi le altre famiglie vedono la tua risposta. Le informazioni private (allergie, salute) le vede solo la maestra.'],
-      ['star', 'Assistente', "Fai una domanda: l'assistente risponde con le informazioni della scuola. Se la risposta non basta, premi \"Non mi basta\" e la domanda va alla maestra."],
-      ['mega', 'Avvisi', 'Il rappresentante pubblica gli avvisi della classe. Premi "Presa visione" quando li hai letti.'],
+      ['✅', 'Richieste', 'Gite, presenze e sondaggi: rispondi con un tocco. Puoi cambiare risposta finché la richiesta è aperta.'],
+      ['👀', 'Cosa vedono gli altri', 'Per gite, presenze e sondaggi le altre famiglie vedono la tua risposta. Le informazioni private (allergie, salute) le vede solo la maestra.'],
+      ['🤖', 'Assistente', "Fai una domanda: l'assistente risponde con le informazioni della scuola. Se la risposta non basta, premi \"Non mi basta\" e la domanda va alla maestra."],
+      ['📣', 'Avvisi', 'Il rappresentante pubblica gli avvisi della classe. Premi "Presa visione" quando li hai letti.'],
       ...COMMON,
     ],
   },
@@ -84,7 +83,7 @@ export default function Guide({ roles, email, onClose, onPrivacy, tabs = [], onG
               <p className="sub">{g.intro}</p>
               <ol className="steps">
                 {g.steps.map(([icon, t, d]) => (
-                  <li key={t}><span className="step-icon" aria-hidden="true"><Icon name={icon} size={20} /></span><div><b>{t}</b><div className="sub">{d}</div></div></li>
+                  <li key={t}><span className="step-icon" aria-hidden="true">{icon}</span><div><b>{t}</b><div className="sub">{d}</div></div></li>
                 ))}
               </ol>
             </section>

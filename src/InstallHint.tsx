@@ -1,4 +1,3 @@
-import { Icon } from './Icon';
 import { useEffect, useState } from 'react';
 
 // Invito a installare l'app: pulsante su Android/Chrome, istruzioni su iPhone/iPad.
@@ -27,7 +26,7 @@ export default function InstallHint() {
   if (can && deferred) {
     return (
       <div className="install">
-        <span className="install-ic" aria-hidden="true"><Icon name="phone" size={24} /></span>
+        <span aria-hidden="true">📲</span>
         <div className="grow"><b>Installa l'app sul telefono</b><div className="sub">Si apre con un tocco dalla schermata Home.</div></div>
         <button className="btn primary" onClick={async () => { await deferred?.prompt(); deferred = null; setCan(false); hide(); }}>Installa</button>
       </div>
@@ -36,7 +35,7 @@ export default function InstallHint() {
   if (isIos()) {
     return (
       <div className="install">
-        <span className="install-ic" aria-hidden="true"><Icon name="phone" size={24} /></span>
+        <span aria-hidden="true">📲</span>
         <div className="grow"><b>Installa l'app sull'iPhone</b><div className="sub">In Safari tocca <b>Condividi</b> <span aria-hidden="true">⬆️</span> e poi <b>Aggiungi alla schermata Home</b>.</div></div>
         <button className="btn link" onClick={hide} aria-label="Chiudi">✕</button>
       </div>

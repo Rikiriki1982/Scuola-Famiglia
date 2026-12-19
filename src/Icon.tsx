@@ -1,5 +1,5 @@
 export type IconName = 'check' | 'list' | 'calendar' | 'chat' | 'help' | 'mic' | 'bell' | 'users' | 'send' | 'mail' | 'lock' | 'eye' | 'eyeOff'
-  | 'home' | 'mega' | 'bus' | 'hand' | 'chart' | 'pin' | 'clock' | 'chev' | 'x' | 'star' | 'user' | 'pen' | 'file' | 'camera' | 'phone' | 'clip';
+  | 'home' | 'mega' | 'bus' | 'hand' | 'chart' | 'pin' | 'clock' | 'chev' | 'x' | 'star' | 'user' | 'pen' | 'file' | 'camera';
 
 const paths: Record<IconName, string[]> = {
   camera: ['M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z', 'M12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z'],
@@ -28,8 +28,6 @@ const paths: Record<IconName, string[]> = {
   x: ['M18 6L6 18M6 6l12 12'],
   star: ['M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21l1.4-7L2 9.3l7-.8z'],
   user: ['M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2', 'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z'],
-  phone: ['M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z', 'M11 18h2'],
-  clip: ['M21.4 11.1l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5'],
   pen: ['M12 20h9', 'M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z'],
 };
 

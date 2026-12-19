@@ -556,8 +556,3 @@ button.card.ap-banner > span[aria-hidden] { font-size: 26px; }
 .notify-box { background: #FFF6DC; border-radius: 14px; padding: 10px 12px; margin: 6px 0 10px; display: flex; flex-direction: column; gap: 8px; }
 .notify-box .consent { margin: 0; }
 
-/* Unslop: icone a linee al posto delle emoji */
-.install-ic { width: 40px; height: 40px; flex: none; border-radius: 12px; display: grid; place-items: center; background: var(--soft); color: var(--coral); }
-.ic-line { display: inline-flex; align-items: center; gap: 8px; }
-.attach { display: inline-flex; align-items: center; gap: 8px; }
-.step-icon { color: var(--coral); }

@@ -72,10 +72,10 @@ function QuestionCard({ q, ctx, onDone }: { q: Question; ctx: Ctx; onDone: () =>
           <div className="qlabel">A chi va la risposta?</div>
           <div className="scope">
             <button type="button" className={scope === 'singola' ? 'on' : ''} onClick={() => pickScope('singola')}>
-              <b>Singola</b><span>Solo a chi ha chiesto</span>
+              <b>👤 Singola</b><span>Solo a chi ha chiesto</span>
             </button>
             <button type="button" className={scope === 'collettiva' ? 'on' : ''} onClick={() => pickScope('collettiva')}>
-              <b>Collettiva</b><span>A tutte le famiglie, senza il nome di chi ha chiesto</span>
+              <b>👥 Collettiva</b><span>A tutte le famiglie, senza il nome di chi ha chiesto</span>
             </button>
           </div>
           <label className="switch-row">

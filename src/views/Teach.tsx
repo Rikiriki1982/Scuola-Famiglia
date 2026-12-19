@@ -293,7 +293,7 @@ function MenuWeek({ ctx }: { ctx: Ctx }) {
   return (
     <section className="card">
       <div className="between">
-        <h2>Menù a rotazione</h2>
+        <h2>🍝 Menù a rotazione</h2>
         {!edit && !ctx.readOnly && <button className="btn small" onClick={() => { setWeek(cur?.week ?? 1); setWeeks(cur?.weeks ?? 4); setEdit(true); }}>{cur ? 'Cambia' : 'Imposta'}</button>}
       </div>
       {!edit && (cur

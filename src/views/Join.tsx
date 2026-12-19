@@ -104,10 +104,10 @@ export default function Join({ token, onDone }: { token: string; onDone: () => v
         )}
         {info && sent && (
           <>
-            <h3>Richiesta inviata</h3>
+            <h3>Richiesta inviata 🎉</h3>
             <p className="lsub">Ora la richiesta deve essere <b>approvata dalla maestra</b>: l'email non arriva subito, ma solo dopo l'approvazione. La riceverai a <b>{email}</b>: apri il link nella mail e scegli la tua password. Se non la trovi, guarda nello spam.</p>
             <div className="install-steps">
-              <h4>Intanto metti l'app sul telefono</h4>
+              <h4>📲 Intanto metti l'app sul telefono</h4>
               <InstallHint />
               <p><b>Android</b>: in Chrome tocca il menu <b>⋮</b> in alto a destra e poi <b>Installa app</b> (o <b>Aggiungi a schermata Home</b>).</p>
               <p><b>iPhone</b>: apri questa pagina con <b>Safari</b>, tocca <b>Condividi</b> ⬆️ e poi <b>Aggiungi alla schermata Home</b>.</p>
