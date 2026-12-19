@@ -62,7 +62,7 @@ export default function Login() {
       <div className="login-body">
         {mode === 'login' && (
           <>
-            <h3>Bentornati!</h3>
+            <h3>Bentornati</h3>
             <p className="lsub">Accedi per restare in contatto<br />con la scuola del tuo bambino.</p>
             <form onSubmit={login}>
               <div className="lfield">

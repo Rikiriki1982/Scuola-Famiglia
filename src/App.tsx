@@ -68,7 +68,7 @@ function AfterLogin({ session }: { session: Session }) {
   if (needs) {
     return (
       <div className="app scroll"><div className="main" style={{ paddingTop: 40 }}>
-        <h1>Benvenuto!</h1>
+        <h1>Benvenuto</h1>
         <p className="sub">Hai confermato l'email <b>{session.user.email}</b>. Ultimo passo:</p>
         <SetPassword onDone={() => setNeeds(false)} />
       </div></div>
@@ -231,7 +231,7 @@ function Home({ session }: { session: Session }) {
       <header className="app-head">
         <div className={'avatar ' + who.cls} aria-hidden="true">{preview?.kind === 'role' ? ROLE_INFO[preview.role].label[0] : initials}<i className="dot" /></div>
         <div className="head-txt">
-          <h2>Ciao{first ? ', ' + first : ''}! <span className="star">★</span></h2>
+          <h2>Ciao{first ? ', ' + first : ''} <span className="star">★</span></h2>
           <p className="head-sub"><span className={'role-badge ' + who.cls}>{who.label}{kids ? ' · ' + kids : ''}</span><span className="head-class">{current.name}</span></p>
         </div>
         {classes.length > 1 && (

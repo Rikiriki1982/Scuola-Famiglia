@@ -58,7 +58,7 @@ export default function ParentRequests({ ctx }: { ctx: Ctx }) {
     <>
       <ParentNotices ctx={ctx} />
       <div className="sec-head"><h3>Da fare</h3>{todo > 0 && <span className="count">{todo} ★</span>}</div>
-      {open.length === 0 && <Empty icon="check" title="Tutto fatto!" text="Non ci sono richieste a cui rispondere. Ti avvisiamo quando ne arriva una." />}
+      {open.length === 0 && <Empty icon="check" title="Tutto fatto" text="Non ci sono richieste a cui rispondere. Ti avvisiamo quando ne arriva una." />}
       {open.map(card)}
       <Upcoming ctx={ctx} />
       {past.length > 0 && <div className="sec-head"><h3>Chiuse</h3></div>}
@@ -181,7 +181,7 @@ function Upcoming({ ctx }: { ctx: Ctx }) {
         <button key={e.id} className="card req-card" aria-label={`Apri ${e.title} nel calendario`}
           onClick={() => { sessionStorage.setItem('focusEvent', e.id); window.dispatchEvent(new CustomEvent('goto', { detail: 'calendar' })); }}>
           <div className="day-row">
-            <div className={'date-box c' + (i % 3)}><small>{wd(e.starts_on).toUpperCase()}</small><b>{dayNum(e.starts_on)}</b></div>
+            <div className={'date-box c' + (i % 3)}><small>{wd(e.starts_on).replace(/^./, (c) => c.toUpperCase())}</small><b>{dayNum(e.starts_on)}</b></div>
             <div className="req-main"><h4>{e.title}</h4>{e.event_time && <p>ore {e.event_time}</p>}</div>
             <span className="chev"><Icon name="chev" size={20} /></span>
           </div>
