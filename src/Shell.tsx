@@ -7,7 +7,7 @@ export default function Shell({ children }: { children: ReactNode }) {
     <div className="stage">
       <div className="paper-bg" aria-hidden="true"><i className="p1" /><i className="p2" /><i className="p3" /><i className="p4" /></div>
       <aside className="intro">
-        <img src="/img/logo-classe-v2.webp" alt="Classe" width={260} height={238} className="intro-logo" />
+        <img src="/img/logo-classe.webp" alt="Classe" width={260} height={238} className="intro-logo" />
         <p className="tagline">Scuola e famiglie, più vicini ★</p>
         <p className="lead">Avvisi, gite, presenze ed eventi tra maestra e genitori, senza foglietti persi nello zaino. La maestra comunica in un tocco, le famiglie rispondono con un pulsante.</p>
         <ul className="feats">

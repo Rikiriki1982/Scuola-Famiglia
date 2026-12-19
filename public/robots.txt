@@ -1,0 +1,13 @@
+# Classe è un'app privata con accesso su invito: nessun motore di ricerca deve indicizzarla.
+# Le anteprime dei link (WhatsApp, Telegram...) possono leggere solo la pagina iniziale e l'immagine.
+User-agent: facebookexternalhit
+User-agent: WhatsApp
+User-agent: TelegramBot
+User-agent: Twitterbot
+User-agent: Slackbot-LinkExpanding
+Allow: /$
+Allow: /og-image.jpg
+Disallow: /
+
+User-agent: *
+Disallow: /

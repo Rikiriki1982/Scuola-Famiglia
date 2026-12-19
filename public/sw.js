@@ -1,7 +1,7 @@
 // Service worker minimo: rende l'app installabile e mostra la pagina anche con rete debole.
 // Non salva in cache i dati della classe (restano solo sul server).
-const CACHE = 'classe-v4';
-self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/', '/manifest.webmanifest', '/icon-192.png', '/img/logo-classe-v2.webp', '/img/bambini-carta.webp', '/img/bus-carta.webp']))); });
+const CACHE = 'classe-v3';
+self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/', '/manifest.webmanifest', '/icon-192.png', '/img/logo-classe.webp', '/img/bambini-carta.webp', '/img/bus-carta.webp']))); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {
   const req = e.request;

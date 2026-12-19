@@ -46,7 +46,7 @@ export default function Join({ token, onDone }: { token: string; onDone: () => v
     <div className="login scroll">
       <div className="login-hero">
         <div className="paper-hills" aria-hidden="true"><i className="sun" /><i className="cloud" /><i className="h1" /><i className="h2" /></div>
-        <img className="login-logo" src="/img/logo-classe-v2.webp" alt="Classe" width={520} height={475} />
+        <img className="login-logo" src="/img/logo-classe.webp" alt="Classe" width={520} height={475} />
         <p className="login-tag">Scuola e famiglie, più vicini.</p>
       </div>
       <div className="login-body">
