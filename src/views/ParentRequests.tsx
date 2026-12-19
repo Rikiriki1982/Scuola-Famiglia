@@ -58,7 +58,7 @@ export default function ParentRequests({ ctx }: { ctx: Ctx }) {
     <>
       <ParentNotices ctx={ctx} />
       <div className="sec-head"><h3>Da fare</h3>{todo > 0 && <span className="count">{todo} ★</span>}</div>
-      {open.length === 0 && <Empty icon="check" title="Tutto fatto" text="Non ci sono richieste a cui rispondere. Ti avvisiamo quando ne arriva una." />}
+      {open.length === 0 && <Empty figure icon="check" title="Tutto fatto" text="Non ci sono richieste a cui rispondere. Ti avvisiamo quando ne arriva una." />}
       {open.map(card)}
       <Upcoming ctx={ctx} />
       {past.length > 0 && <div className="sec-head"><h3>Chiuse</h3></div>}

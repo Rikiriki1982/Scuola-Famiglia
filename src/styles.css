@@ -556,3 +556,6 @@ button.card.ap-banner > span[aria-hidden] { font-size: 26px; }
 .notify-box { background: #FFF6DC; border-radius: 14px; padding: 10px 12px; margin: 6px 0 10px; display: flex; flex-direction: column; gap: 8px; }
 .notify-box .consent { margin: 0; }
 
+
+/* Figura Hairline negli stati vuoti */
+.cassetta { width: 190px; margin: -8px auto 4px; --hairline-plate: #fff; --hairline-hi: #1C2B4A; --hairline-edge: #7C8599; --hairline-mid: #C9C2B4; --hairline-lo: #E8E0D2; --hairline-stroke: 1.1; }

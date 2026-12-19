@@ -41,7 +41,7 @@ export default function Announcements({ ctx }: { ctx: Ctx }) {
     <>
       {isRep ? <Compose ctx={ctx} onSent={load} /> : <p className="sub">Avvisi del rappresentante dei genitori. Per domande usa l'assistente.</p>}
       {offline > 0 && <div className="notice">Sei senza rete: stai vedendo gli avvisi com'erano il {new Date(offline).toLocaleString('it-IT', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}.</div>}
-      {list.length === 0 && <Empty icon="mega" title="Nessun avviso per ora" text="Qui arrivano gli avvisi del rappresentante a tutta la classe." />}
+      {list.length === 0 && <Empty figure icon="mega" title="Nessun avviso per ora" text="Qui arrivano gli avvisi del rappresentante a tutta la classe." />}
       {list.map((a) => {
         const n = reads.filter((r) => r.announcement_id === a.id).length;
         const read = reads.some((r) => r.announcement_id === a.id && r.user_id === ctx.userId) || a.author_id === ctx.userId;
