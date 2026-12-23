@@ -1,5 +1,8 @@
 # Il piano gratuito di Supabase mette in pausa il database dopo 7 giorni senza uso
 # (per esempio durante le vacanze). Questo controllo lo usa una volta al giorno.
+# Chiama join_info, la funzione pubblica della pagina di invito, con un codice inesistente:
+# il database esegue una vera ricerca ma non restituisce nessun dato (risposta: null).
+# Le tabelle non si possono leggere senza accesso, quindi non vanno usate qui.
 name: Tieni sveglio il database
 on:
   schedule:
@@ -10,5 +13,5 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          curl -fsS "https://satuqgqtdwdnncfqzagg.supabase.co/rest/v1/schools?select=id&limit=1" \
+          curl -fsS "https://satuqgqtdwdnncfqzagg.supabase.co/rest/v1/rpc/join_info?p_token=sveglia" \
             -H "apikey: sb_publishable_gt2r_K3W9VVKh8L3Y8eIfQ_CXckwt9M" -o /dev/null -w "%{http_code}\n"
